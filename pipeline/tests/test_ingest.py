@@ -158,6 +158,13 @@ def test_lost_rows_stop_the_run_and_keep_the_last_good_manifest(world):
     ("DEALER (613)-555-0199 REFUSED", "REFUSED", "0199"),
     ("DEALER TEL#6135550199 REFUSED", "REFUSED", "0199"),
     ("MY VIN 1FM-CU0GD5H-UA00001 STALLS", "STALLS", "00001"),
+    ("CALLED FORD (6135550199) TWICE", "TWICE", "0199"),
+    ("Please contact me at 6135550199", "contact me", "0199"),
+    ("IT STALLS. SINCERELY, JANE Q. DOE. *AK", "IT STALLS", "DOE"),
+    ("IT STALLS! SINCERELY JANE DOE *TR", "IT STALLS", "DOE"),
+    ("It stalls. Kind regards, Jane", "It stalls", "Jane"),
+    ("IT STALLS. THANK YOU, JANE DOE. *AK", "IT STALLS", "DOE"),
+    ("IT STALLS. THANKS A LOT. JANE DOE. *AK", "IT STALLS", "DOE"),
 ])
 def test_scrub_removes_personal_details(raw, kept, gone):
     clean = scrub.text(raw)
@@ -169,6 +176,8 @@ def test_scrub_removes_personal_details(raw, kept, gone):
     "Recall 22V-413000 and TSB 22-2229 did not help", "Failed 3 times in 2021 2022 2023",
     "JOLTS @ 25 MPH, THEN @ 2000 RPM", "CASE NUMBER 1709181574 AND VIN RANGE A036519-A260405",
     "TOWED TO CONCORD KIA (2199 MERIDIAN PARK BLVD, CONCORD, CA 94520)", "failed on 5/6/24 at 130/80-17 pressure",
+    "I SINCERELY HOPE FORD FIXES THE BRAKES", "WRITES IN REGARDS TO THE AIR BAG RECALL", "THANKS TO THE DEALER IT STALLED AGAIN. THEY REPLACED THE FUEL PUMP TWICE",
+    "MERCEDES CAMPAIGN 2016020003 AND PART #4545139145",
 ])
 def test_scrub_leaves_useful_detail(raw):
     assert scrub.text(raw) == raw

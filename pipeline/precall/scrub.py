@@ -23,12 +23,24 @@ PATTERNS = [
     # Dealer addresses are left alone; this is for people saying where they live.
     r"(?i)\b(?:(?:i|we) live|reside|my (?:home )?address)\b[^.\d]{0,20}\d{1,5}\s+(?:[a-z]+\s+){1,3}(?:street|st|avenue|ave|drive|dr|lane|ln|boulevard|blvd|court|ct|road|rd|way|circle|place)\b",
 ]
+# These keep what comes before them, which is why they are apart: "$1" puts it back.
+CLOSING = [
+    # Ten digits in a row. Part and campaign numbers follow a "#" or start with a year.
+    r"(^|[^#0-9A-Za-z/_.=&-])(?:2[1-9]\d|20[3-9]|[3-9]\d\d)[2-9]\d{6}\b",
+    # "SINCERELY, <name>" anywhere, but not "I sincerely hope".
+    r"(?i)((?:^|[^a-z ]) ?)(?:yours |very |most |best |kind |warm )?(?:sincerely|regards|respectfully(?: submitted| yours)?|(?:yours )?truly(?: yours)?)(?: yours)?\s*[,.:;-]+\s*[a-z][a-z.'-]*(?:,? [a-z][a-z.'-]*){0,3}",
+    r"(?i)([.!?,] )sincerely [a-z][a-z.'-]*(?: [a-z][a-z.'-]*){0,2}\s*(?:[.*(]|$)",
+    # The last line of a report, when it is thanks and perhaps a name.
+    r"(?i)(^|[^a-z])(?:thank you|thanks|thank-you)\b[^.!?*\[]{0,80}(?:[.!?,-]+ ?(?:[a-z][a-z'-]*\.? ?){0,3})?\s*(?:\*[a-z]{2}[ .]*)*$",
+]
 
 
 def column(name):
     value = pl.col(name).str.replace_all(r"\s+", " ")      # first, or wide gaps hide a number
     for pattern in PATTERNS:
         value = value.str.replace_all(pattern, HOLE)
+    for pattern in CLOSING:
+        value = value.str.replace_all(pattern, "${1}" + HOLE)
     return value.str.strip_chars().alias(name)
 
 
