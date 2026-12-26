@@ -20,7 +20,7 @@ const nice = (v: string) => { const [mk, md, y] = v.split('|'); return `${y} ${m
       <p>Identical complaints are counted once when we rank faults, so copy-and-paste campaigns do not look like defects.</p></section>
     <section><h2>Matching your words to a fault</h2>
       <p>A small language model turns each text into 256 numbers, so that texts about the same fault land close together. We trained it on complaints that share a car, using a larger model as teacher. It is a {(model.bytes / 2 ** 20).toFixed(0)} MB download.</p>
-      <div class="scroll"><table><thead><tr><th scope="col">Ranking 20 reports for each of {enc.questions} owners' questions</th><th scope="col">Score out of 100</th></tr></thead><tbody>
+      <div class="scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Ranking 20 reports for each of {enc.questions} owners' questions</th><th scope="col">Score out of 100</th></tr></thead><tbody>
         <tr class="ours"><th scope="row">Our model <span>(256 numbers, as published)</span></th><td>{s['encoder-256-centred']}</td></tr>
         <tr><th scope="row">The larger teacher model</th><td>{s.teacher}</td></tr>
         <tr><th scope="row">The same small model before our training</th><td>{s['untouched-256-centred']}</td></tr>
@@ -29,7 +29,7 @@ const nice = (v: string) => { const [mk, md, y] = v.split('|'); return `${y} ${m
       <p class="note">The score is nDCG@10. Training added {gain.mean} points (95% interval {gain.interval95.join(' to ')}). We had aimed for 5, so this target was missed. The labels were made by an AI model that could not see which system proposed which text. A person has not yet checked them.</p></section>
     <section><h2>Grouping reports into faults</h2>
       <p>Reports on all years of a model are read in the order they arrived. Each joins the most similar group, or starts a new one. The group's name is a phrase its own owners used.</p>
-      <div class="scroll"><table><thead><tr><th scope="col">Agreement with {cases.scored} hand-sorted reports</th><th scope="col">Our groups</th><th scope="col">NHTSA's part codes</th></tr></thead><tbody>
+      <div class="scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Agreement with {cases.scored} hand-sorted reports</th><th scope="col">Our groups</th><th scope="col">NHTSA's part codes</th></tr></thead><tbody>
         {Object.entries(cases.cars).map(([v, r]: any) => <tr><th scope="row">{nice(v)}{v === cases.held_out && <span> (kept aside for testing)</span>}</th><td>{r.f1}</td><td>{r.nhtsa_component_f1}</td></tr>)}</tbody></table></div>
       <p class="note">B-cubed F1, out of 100. We had aimed for 80{held.f1 >= 80 ? ', and reached it on the car kept aside' : cars.some((c) => c.f1 >= 80) ? ', and reached it on some cars but not the one kept aside' : ' and did not reach it'}. Groups are useful for finding similar reports, but their edges are rough and the counts are approximate.</p></section>
     <section><h2>Finding free repairs</h2>

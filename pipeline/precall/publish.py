@@ -14,7 +14,8 @@ import polars as pl
 from . import text
 from .db import sql
 
-SAMPLE, PER_CASE, TEXT = 320, 40, 700
+SAMPLE, PER_CASE, TEXT = 240, 30, 600
+BULLETINS = 240                    # most kept per car: those tied to a fault, free repairs, then the newest
 LEAST = 4                          # complaints a case needs, on this car, to be shown
 LINK = 0.40                        # case-to-bulletin similarity needed to show them together
 LINK_RECALL = 0.36
@@ -34,6 +35,24 @@ def slug(vehicle_id):
 def pack(vectors):
     """Unit rows as 8-bit integers, base64."""
     return base64.b64encode(np.clip(np.round(np.asarray(vectors, np.float32) * 254), -127, 127).astype(np.int8).tobytes()).decode()
+
+
+def pack4(vectors):
+    """Unit rows as 4-bit integers, two to a byte, base64. The browser divides by each row's length, so only the shape matters."""
+    v = np.asarray(vectors, np.float32).reshape(-1, 256)
+    q = np.round(v / np.maximum(np.abs(v).max(1, keepdims=True), 1e-9) * 7).astype(np.int8) + 8
+    return base64.b64encode((q[:, 0::2] | q[:, 1::2] << 4).astype(np.uint8).tobytes()).decode()
+
+
+def trim(bulletins, vectors, centres):
+    """Drop near-copies (the same text sent to several audiences) and, on cars with hundreds, the least useful."""
+    said = bulletins["summary"].str.to_lowercase().str.replace_all(r"[^a-z]+", "").str.slice(0, 160)
+    keep = bulletins.with_row_index("i").with_columns(said=said).unique("said", keep="last", maintain_order=True)["i"].to_numpy()
+    if len(keep) > BULLETINS:
+        near = (vectors[keep] @ np.stack(centres).T).max(1) if len(centres) else np.zeros(len(keep))
+        worth = near + 1.0 * (near >= LINK) + 0.5 * bulletins["free"].to_numpy()[keep] + 0.2 * np.arange(len(keep)) / len(keep)
+        keep = np.sort(keep[np.argsort(-worth, kind="stable")[:BULLETINS]])
+    return keep
 
 
 def title_case(name):
@@ -75,6 +94,10 @@ def car(vehicle_id, complaints, bulletins, recalls, actions, names, siblings, to
     bv = np.stack(bulletins["vector"].to_numpy()) if bulletins.height else np.zeros((0, 256), np.float32)
     rv = np.stack(recalls["vector"].to_numpy()) if recalls.height else np.zeros((0, 256), np.float32)
     cases, centres, sample = [], [], []
+    if len(bv):
+        middle = [v[case == c].mean(0) / np.linalg.norm(v[case == c].mean(0)) for c in shown]
+        kept = trim(bulletins, bv, middle)
+        bulletins, bv = bulletins[kept], bv[kept]
     for number in shown:
         at = np.where(case == number)[0]
         rows = complaints[at]
@@ -111,9 +134,9 @@ def car(vehicle_id, complaints, bulletins, recalls, actions, names, siblings, to
         cases=cases, vc=pack(centres),
         reports=[dict(id=r["odi"], d=str(r["received"]), m=r["miles"], c=place.get(r["case"], -1), s=int(r["severe"]),
                       t=r["text"][:TEXT] + ("…" if len(r["text"]) > TEXT else "")) for r in complaints[sample].iter_rows(named=True)],
-        vr=pack(v[sample]),
-        bulletins=[dict(id=b["bulletin"], doc=b["document"], d=str(b["added"]), free=b["free"], t=(b["summary"] or "")[:900]) for b in bulletins.iter_rows(named=True)],
-        vb=pack(bv),
+        vr=pack4(v[sample]),
+        bulletins=[dict(id=b["bulletin"], doc=b["document"], d=str(b["added"]), free=b["free"], t=(b["summary"] or "")[:700]) for b in bulletins.iter_rows(named=True)],
+        vb=pack4(bv),
         recalls=[dict(id=r["campaign"], d=str(r["received"]), dnd=r["do_not_drive"], park=r["park_outside"], g=r["groups"].to_list() if hasattr(r["groups"], "to_list") else list(r["groups"] or []), t=r["defect"], fix=r["remedy"]) for r in recalls.iter_rows(named=True)],
         vx=pack(rv),
         investigations=actions)

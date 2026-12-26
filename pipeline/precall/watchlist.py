@@ -1,5 +1,6 @@
 """What the Watchlist and Record pages show, read from the public record and never recomputed."""
 import datetime as dt
+import gzip
 import json
 
 import polars as pl
@@ -14,7 +15,7 @@ def _case(path, part, today):
     """The fault behind a listed part: the car's case for that part with the most reports in the past year."""
     if not path.exists():
         return None
-    data, now = json.loads(path.read_bytes()), today.year * 4 + (today.month - 1) // 3
+    data, now = json.loads(gzip.decompress(path.read_bytes())), today.year * 4 + (today.month - 1) // 3
     best = None
     for c in data["cases"]:
         if part in c["groups"]:
@@ -36,9 +37,9 @@ def write():
         make, model, year = r["vehicle"].split("|")
         name = slug(r["vehicle"])
         near = acts.filter((pl.col("line") == f"{make}|{model}") & (pl.col("part") == r["part"])).sort("date", descending=True)
-        found = _case(SITE / "car" / f"{name}.json", r["part"], today)
+        found = _case(SITE / "car" / f"{name}.gz", r["part"], today)
         items.append(dict(rank=r["rank"], car=f"{year} {title_case(make)} {title_case(model)}", make=title_case(make), part=r["part"], recent=r["reports_12_months"], before=r["reports_year_before"],
-                          slug=name if (SITE / "car" / f"{name}.json").exists() else None, **(found or {}),
+                          slug=name if (SITE / "car" / f"{name}.gz").exists() else None, **(found or {}),
                           why=[dict(id=a["action"], kind=a["kind"], date=str(a["date"]), years=a["years"]) for a in near.iter_rows(named=True)][:3]))
     (SITE / "watchlist.json").write_bytes(dump(dict(day=value["day"], ends=value["ends"], newest=value["newest_complaint"], units=value["units"], items=items)))
     db, live = forecast.connect(), []

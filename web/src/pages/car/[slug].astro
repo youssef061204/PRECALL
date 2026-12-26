@@ -1,6 +1,7 @@
 ---
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import Page from '../../layouts/Page.astro';
 import '../../styles/car.css';
 import type { Car } from '../../engine/match';
@@ -8,10 +9,11 @@ import { calm, list, month, num, owners, partIcon, state } from '../../engine/fo
 import { spark } from '../../engine/charts';
 
 export function getStaticPaths() {
-  return readdirSync(join(process.cwd(), 'public/data/car')).filter((f) => f.endsWith('.json')).map((f) => ({ params: { slug: f.slice(0, -5) } }));
+  return readdirSync(join(process.cwd(), 'public/data/car')).filter((f) => f.endsWith('.gz') && (!process.env.CARS || process.env.CARS.split(',').includes(f.slice(0, -3))))   // CARS=a,b builds only those pages while developing
+    .map((f) => ({ params: { slug: f.slice(0, -3) } }));
 }
 const { slug } = Astro.params;
-const car: Car = JSON.parse(readFileSync(join(process.cwd(), 'public/data/car', `${slug}.json`), 'utf8'));
+const car: Car = JSON.parse(gunzipSync(readFileSync(join(process.cwd(), 'public/data/car', `${slug}.gz`))).toString('utf8'));
 const name = `${car.year} ${car.make} ${car.model}`;
 const danger = car.recalls.filter((r) => r.dnd || r.park);
 const main = car.cases.slice(0, 3).map((c) => c.name.toLowerCase());

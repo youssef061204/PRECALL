@@ -1,0 +1,64 @@
+{
+ "command": "uv run --group train python train/limits_eval.py",
+ "questions": {
+  "owners": 30,
+  "short": 25,
+  "nonsense": 100
+ },
+ "table": [
+  {
+   "limit": 0.2,
+   "owners_questions_answered": 93.3,
+   "short_questions_answered": 92.0,
+   "nonsense_answered": 31.0
+  },
+  {
+   "limit": 0.22,
+   "owners_questions_answered": 93.3,
+   "short_questions_answered": 92.0,
+   "nonsense_answered": 28.0
+  },
+  {
+   "limit": 0.24,
+   "owners_questions_answered": 90.0,
+   "short_questions_answered": 88.0,
+   "nonsense_answered": 24.0
+  },
+  {
+   "limit": 0.26,
+   "owners_questions_answered": 86.7,
+   "short_questions_answered": 88.0,
+   "nonsense_answered": 17.0
+  },
+  {
+   "limit": 0.28,
+   "owners_questions_answered": 86.7,
+   "short_questions_answered": 88.0,
+   "nonsense_answered": 16.0
+  },
+  {
+   "limit": 0.3,
+   "owners_questions_answered": 83.3,
+   "short_questions_answered": 88.0,
+   "nonsense_answered": 15.0
+  },
+  {
+   "limit": 0.35,
+   "owners_questions_answered": 76.7,
+   "short_questions_answered": 72.0,
+   "nonsense_answered": 6.0
+  },
+  {
+   "limit": 0.4,
+   "owners_questions_answered": 70.0,
+   "short_questions_answered": 72.0,
+   "nonsense_answered": 2.0
+  },
+  {
+   "limit": 0.45,
+   "owners_questions_answered": 60.0,
+   "short_questions_answered": 64.0,
+   "nonsense_answered": 1.0
+  }
+ ]
+}

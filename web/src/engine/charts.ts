@@ -53,8 +53,10 @@ export function timeline(c: Case, car: Car): string {
     <path d="M0 ${base}H${W}" class="axis"/>${years.join('')}${b}${r}</svg>`;
 }
 
-/** A word-sized timeline for lists. */
-export function spark(c: Case, asOf: string, width = 120, height = 26): string {
-  const end = Math.floor(quarterOf(asOf)), start = Math.min(c.q[0], end - 11), most = Math.max(...c.q[1]), wide = width / (end - start + 1);
-  return `<svg class="spark" viewBox="0 0 ${width} ${height}" aria-hidden="true">${c.q[1].map((n, i) => n ? `<rect x="${((c.q[0] + i - start) * wide).toFixed(1)}" y="${(height - Math.max(1, n / most * height)).toFixed(1)}" width="${Math.max(.8, wide - .6).toFixed(1)}" height="${Math.max(1, n / most * height).toFixed(1)}"/>` : '').join('')}<path d="M0 ${height}H${width}"/></svg>`;
+/** A word-sized timeline for lists, as one path to keep long pages light. */
+export function spark(c: Pick<Case, 'q'>, asOf: string, width = 120, height = 26): string {
+  const end = Math.floor(quarterOf(asOf)), start = Math.min(c.q[0], end - 11), most = Math.max(...c.q[1]), wide = width / (end - start + 1), bar = Math.max(.8, wide - .6);
+  const n1 = (x: number) => String(+x.toFixed(1));
+  const bars = c.q[1].map((n, i) => { if (!n) return ''; const h = Math.max(1, n / most * height); return `M${n1((c.q[0] + i - start) * wide)} ${height}v${n1(-h)}h${n1(bar)}v${n1(h)}z`; }).join('');
+  return `<svg class="spark" viewBox="0 0 ${width} ${height}" aria-hidden="true"><path class="b" d="${bars}"/><path d="M0 ${height}H${width}"/></svg>`;
 }

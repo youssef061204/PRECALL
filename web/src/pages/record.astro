@@ -5,7 +5,6 @@ import Page from '../layouts/Page.astro';
 import '../styles/docket.css';
 import { day, num } from '../engine/format';
 import back from '../../../evidence/backtest.json';
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const record = JSON.parse(readFileSync(join(process.cwd(), 'public/data/record.json'), 'utf8'));
 type Row = { precision50: number; interval95: number[]; actions: number; by_year: Record<string, number> };
 const spans = Object.values(back.spans) as unknown as { methods: Record<string, Row>; base_rate: number; units: number; forecasts: number; gain_over_best_simple: { points: number; interval95: number[] } }[];
@@ -24,7 +23,7 @@ const top = Math.max(...years.map(([, v]) => v)), W = 780, H = 190, wide = W / y
 
     <section><h2>We trained a model. A simple rule beat it.</h2>
       <p>We tested eight ways to pick the 50 faults most likely to draw a new investigation or NHTSA-influenced recall within a year. Methods were chosen on 2013–2022. The years 2023–2025 were kept aside to check the choice.</p>
-      <div class="scroll"><table>
+      <div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
         <thead><tr><th scope="col">How the list is made</th><th scope="col">Right, 2013–2022</th><th scope="col">Right, 2023–2025</th></tr></thead>
         <tbody>{order.map((m) => <tr class={m === ours ? 'ours' : ''}><th scope="row">{names[m]}{m === ours && <span> (what we publish)</span>}</th>{[old, late].map((s) => <td><b>{s.methods[m]!.precision50.toFixed(1)}%</b><small>{s.methods[m]!.interval95.map((x) => x.toFixed(1)).join(' to ')}</small></td>)}</tr>)}</tbody>
       </table></div>
@@ -41,7 +40,7 @@ const top = Math.max(...years.map(([, v]) => v)), W = 780, H = 190, wide = W / y
     </section>
 
     <section><h2>Live lists</h2>
-      <div class="scroll"><table><thead><tr><th scope="col">Issued</th><th scope="col">Year ends</th><th scope="col">Ours, so far</th><th scope="col">Growth</th><th scope="col">Random</th></tr></thead>
+      <div class="scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Issued</th><th scope="col">Year ends</th><th scope="col">Ours, so far</th><th scope="col">Growth</th><th scope="col">Random</th></tr></thead>
         <tbody>{[...record.live].reverse().map((l: any) => <tr><th scope="row">{day(l.day)}</th><td>{day(l.ends)}</td><td>{l.so_far[ours]} of {l.size}</td><td>{l.so_far.growth}</td><td>{l.so_far.random}</td></tr>)}</tbody></table></div>
     </section>
 

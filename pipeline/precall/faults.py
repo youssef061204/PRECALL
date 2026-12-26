@@ -5,6 +5,7 @@ cases/     label.npy: the case of every complaint, numbered within its model
 """
 import concurrent.futures as cf
 import datetime as dt
+import gzip
 import json
 import shutil
 
@@ -12,7 +13,7 @@ import numpy as np
 import polars as pl
 
 from . import cases, field, graph, names, publish, text
-from .db import sql
+from .db import copy, sql
 from .paths import DATA, ROOT
 
 VECTORS, CASES = DATA / "vectors", DATA / "cases"
@@ -33,11 +34,25 @@ def _group(line, rows):
     return line, rows, cases.group(centred(store[rows], mean), JOIN, MERGE)
 
 
+def spellings():
+    """NHTSA writes some models two ways ("3 SERIES", "3-SERIES"). Each spelling maps to the one with the most complaints."""
+    n = sql("select split_part(vehicle_id, '|', 1) || '|' || split_part(vehicle_id, '|', 2) as line, count(*) as n from complaint_vehicles group by 1 order by n desc, line")
+    n = n.with_columns(key=pl.col("line").str.to_lowercase().str.replace_all(r"[^a-z0-9]+", "-").str.strip_chars("-"))
+    return n.with_columns(main=pl.col("line").first().over("key")).filter(pl.col("line") != pl.col("main")).select("line", "main")
+
+
+def respell(frame):
+    """Vehicle ids in their main spelling. Rows that become the same are kept once."""
+    parts = pl.col("vehicle_id").str.split("|")
+    line, year = pl.concat_str([parts.list.get(0), parts.list.get(1)], separator="|"), parts.list.get(2)
+    frame = frame.with_columns(line=line, year_=year).join(spellings(), on="line", how="left").with_columns(line=pl.coalesce("main", "line"))
+    return frame.with_columns(vehicle_id=pl.concat_str(["line", "year_"], separator="|")).drop("main", "year_")
+
+
 def complaints():
     """Every complaint with a vector, its row number, and the cars it names. A complaint that names several cars counts for each."""
     ids = pl.read_parquet(VECTORS / "complaints.parquet").with_row_index("row")
-    cars = sql("""select odi, vehicle_id, split_part(vehicle_id, '|', 1) || '|' || split_part(vehicle_id, '|', 2) as line
-                  from complaint_vehicles where split_part(vehicle_id, '|', 3)::int >= 1980""")
+    cars = respell(sql("select odi, vehicle_id from complaint_vehicles where split_part(vehicle_id, '|', 3)::int >= 1980")).unique()
     return ids.join(cars, on="odi", how="inner")
 
 
@@ -120,17 +135,54 @@ def relatives(big, centre, edges):
     return out
 
 
+def _pages(job):
+    """Write the files for some cars. Loads only what those cars need, so several can run side by side."""
+    number, mine, today, named_cases, kin, near_count, has_page = job
+    mean = np.load(VECTORS / "mean.npy")
+    store, bv, rv = (np.load(VECTORS / f"{n}.npy", mmap_mode="r") for n in ("complaints", "bulletins", "recalls"))
+    wanted = pl.DataFrame({"vehicle_id": mine})
+    rows = pl.read_parquet(CASES / "chunks" / f"job={number}" / "*.parquet", hive_partitioning=False)
+    links = pl.scan_parquet(CASES / "links.parquet").join(wanted.lazy(), on="vehicle_id", how="semi").collect()
+    ids = links.select("bulletin").unique()                                                                                    # noqa: F841
+    bulletins = publish.bulletins_with_flags(sql("select bulletin, document, added, type, summary, groups from bulletins semi join ids using (bulletin) where length(summary) > 10", ids=ids)).join(
+        pl.read_parquet(VECTORS / "bulletins.parquet").with_row_index("at"), on="bulletin")
+    recalls = pl.read_parquet(CASES / "recalls.parquet").join(wanted, on="vehicle_id", how="semi")
+    looks = pl.read_parquet(CASES / "looks.parquet").join(wanted, on="vehicle_id", how="semi")
+    split = lambda f, *by: {k[0]: g for k, g in f.sort(*by).group_by("vehicle_id", maintain_order=True)}                        # noqa: E731
+    by_car, b_car, r_car, i_car = split(rows, "vehicle_id", "row"), split(links.join(bulletins, on="bulletin"), "added", "bulletin"), split(recalls, "received", "campaign"), split(looks, "opened", "action")
+
+    def put(frame, vectors):
+        return frame.with_columns(vector=pl.Series(list(centred(vectors[frame["at"].to_numpy()], mean)) if frame.height else [], dtype=pl.List(pl.Float32)))
+    latest = {}
+    for vehicle in mine:
+        g, (line, year) = by_car[vehicle], vehicle.rsplit("|", 1)
+        named = {c: named_cases[line, c] for c in g["case"].unique().to_list() if (line, c) in named_cases}
+        also = {}
+        for c, r in named.items():
+            near = {(b + f"|{year}", k) for b, k, years in kin.get(r["k"], []) if int(year) in years}
+            near = sorted(((near_count.get(x, 0), x[0]) for x in near), reverse=True)
+            also[c] = [dict(car=" ".join([year, *map(publish.title_case, v.split("|")[:2])]), slug=publish.slug(v), n=n) for n, v in near if n and v in has_page][:8]
+        b = b_car[vehicle].unique("summary", keep="last", maintain_order=True) if vehicle in b_car else bulletins.head(0)
+        built = publish.car(vehicle, g.with_columns(vector=pl.Series(list(centred(store[g["row"].to_numpy()], mean)))), put(b, bv), put(r_car.get(vehicle, recalls.head(0)), rv),
+                            [dict(action=i["action"], stage=i["stage"], opened=str(i["opened"]), closed=str(i["closed"]) if i["closed"] else None, subject=i["subject"])
+                             for i in i_car.get(vehicle, looks.head(0)).iter_rows(named=True)], named, also, today)
+        data, name = gzip.compress(publish.dump(built), 9, mtime=0), publish.slug(vehicle)
+        (SITE / "car" / f"{name}.gz").write_bytes(data)
+        latest[name] = [built["n"], len(built["recalls"]), len(built["bulletins"]), len(data)]
+    return latest
+
+
 def write_site(today=None, only=None):
-    """Car files, the list of cars and the lamp field. `only` limits the car files, for development."""
+    """Car files and the list of cars. `only` limits the car files, for development."""
     today = today or dt.date.today()
-    mean, store = np.load(VECTORS / "mean.npy"), np.load(VECTORS / "complaints.npy", mmap_mode="r")
     big, centre = pl.read_parquet(CASES / "cases.parquet"), np.load(CASES / "centre.npy").astype(np.float32)
-    label = pl.read_parquet(CASES / "label.parquet")
-    every = complaints().join(label, on=["line", "row"]).filter(pl.col("vehicle_id").str.split("|").list.last().cast(pl.Int32) >= OLDEST)
-    count = every.group_by("vehicle_id").agg(pl.len().alias("n"))
-    pages = count.filter(pl.col("n") >= PAGE)["vehicle_id"].sort().to_list()
-    has_page, listed, latest = set(pages), {}, {}
-    for vehicle, n in count.sort("vehicle_id").iter_rows():
+    every = complaints().join(pl.read_parquet(CASES / "label.parquet"), on=["line", "row"]).filter(pl.col("vehicle_id").str.split("|").list.last().cast(pl.Int32) >= OLDEST)
+    count = every.group_by("vehicle_id").agg(pl.len().alias("n")).sort("vehicle_id")
+    pages = count.filter(pl.col("n") >= PAGE)["vehicle_id"].to_list()
+    if len({publish.slug(p) for p in pages}) != len(pages):
+        raise ValueError("two cars would share a page")
+    listed = {}
+    for vehicle, n in count.iter_rows():
         make, model, year = vehicle.split("|")
         listed.setdefault(publish.title_case(make), {}).setdefault(publish.title_case(model), {})[year] = n if n >= PAGE else -n
     out = SITE / "car"
@@ -138,49 +190,37 @@ def write_site(today=None, only=None):
         shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     (SITE / "cars.json").write_bytes(publish.dump(listed))
-    info = {(r["line"], r["case"]): r for r in big.iter_rows(named=True)}
-    kin = relatives(big, centre, graph.build())
-    per_car = {(v, k): n for v, k, n in every.join(big.select("line", "case", "k"), on=["line", "case"]).group_by("vehicle_id", "k").agg(pl.len().alias("n")).iter_rows()}
-    details = sql("select odi, received, miles, severe::int as severe, crash, fire, injured, deaths, groups, text from complaints")
-    bulletins = publish.bulletins_with_flags(sql("select bulletin, document, added, type, summary, groups from bulletins where length(summary) > 10")).join(
-        pl.read_parquet(VECTORS / "bulletins.parquet").with_row_index("at"), on="bulletin")
-    recalls = sql("""select r.*, vehicle_id, groups from recalls r join (select action, vehicle_id, list(distinct component_group order by component_group) as groups
-                     from actions where kind = 'recall' group by all) g on campaign = action""").join(pl.read_parquet(VECTORS / "recalls.parquet").with_row_index("at"), on="campaign")
-    looks = sql("""select distinct vehicle_id, i.action, i.stage, i.opened, i.closed, i.subject from investigations i join actions a on a.action = i.action and a.kind = 'investigation'""")
-    bv, rv = np.load(VECTORS / "bulletins.npy", mmap_mode="r"), np.load(VECTORS / "recalls.npy", mmap_mode="r")
-    links = sql("select vehicle_id, bulletin from bulletin_vehicles")
-    makes, slugs, sizes = sorted({p.split("|")[0] for p in pages}), {}, []
-    for make in makes:                                   # one make at a time keeps memory low
-        mine = [p for p in pages if p.split("|")[0] == make and (not only or p in only)]
-        if not mine:
-            continue
-        rows = every.filter(pl.col("vehicle_id").is_in(mine)).join(details, on="odi").sort("vehicle_id", "row")
-        by_car = {k[0]: g for k, g in rows.group_by("vehicle_id")}
-        b_car = {k[0]: g for k, g in links.filter(pl.col("vehicle_id").is_in(mine)).join(bulletins, on="bulletin").sort("added", "bulletin").group_by("vehicle_id", maintain_order=True)}
-        r_car = {k[0]: g for k, g in recalls.filter(pl.col("vehicle_id").is_in(mine)).sort("received", "campaign").group_by("vehicle_id", maintain_order=True)}
-        i_car = {k[0]: g for k, g in looks.filter(pl.col("vehicle_id").is_in(mine)).sort("opened", "action").group_by("vehicle_id", maintain_order=True)}
-        for vehicle in mine:
-            g, line, year = by_car[vehicle], vehicle.rsplit("|", 1)[0], int(vehicle.rsplit("|", 1)[1])
-            named = {c: info[line, c] for c in g["case"].unique().to_list() if (line, c) in info and info[line, c]["name"]}
-            also = {}
-            for c, r in named.items():
-                near = [(b + f"|{year}", k) for b, k, years in kin.get(r["k"], []) if year in years]
-                near = sorted(((per_car.get((v, k), 0), v) for v, k in near), reverse=True)
-                also[c] = [dict(car=" ".join([str(year), *map(publish.title_case, v.split("|")[:2])]), slug=publish.slug(v), n=n) for n, v in near if n and v in has_page][:8]
-            b, r = b_car.get(vehicle, bulletins.head(0)), r_car.get(vehicle, recalls.head(0))
-            b = b.unique("summary", keep="last", maintain_order=True)
-            put = lambda f, v: f.with_columns(vector=pl.Series(list(centred(v[f["at"].to_numpy()], mean)) if f.height else [], dtype=pl.List(pl.Float32)))      # noqa: E731
-            built = publish.car(vehicle, g.with_columns(vector=pl.Series(list(centred(store[g["row"].to_numpy()], mean)))), put(b, bv), put(r, rv),
-                                [dict(action=i["action"], stage=i["stage"], opened=str(i["opened"]), closed=str(i["closed"]) if i["closed"] else None, subject=i["subject"])
-                                 for i in i_car.get(vehicle, looks.head(0)).iter_rows(named=True)], named, also, today)
-            data, name = publish.dump(built), publish.slug(vehicle)
-            if name in slugs:
-                raise ValueError(f"{vehicle} and {slugs[name]} would share a page")
-            slugs[name] = vehicle
-            sizes.append(len(data))
-            latest[name] = [built["n"], len(built["recalls"]), len(built["bulletins"])]
-            (out / f"{name}.json").write_bytes(data)
-        print(f"{make}: {len(mine)} cars", flush=True)
+    # What the workers read, in the main spelling of each car.
+    respell(sql("select vehicle_id, bulletin from bulletin_vehicles where split_part(vehicle_id, '|', 3)::int >= 1995")).select("vehicle_id", "bulletin").unique().sort("vehicle_id", "bulletin").write_parquet(CASES / "links.parquet")
+    filed = respell(sql("select action as campaign, vehicle_id, component_group from actions where kind = 'recall'")).group_by("campaign", "vehicle_id").agg(pl.col("component_group").unique().sort().alias("groups"))
+    filed.join(sql("select campaign, received, defect, remedy, do_not_drive, park_outside from recalls"), on="campaign").join(
+        pl.read_parquet(VECTORS / "recalls.parquet").with_row_index("at"), on="campaign").write_parquet(CASES / "recalls.parquet")
+    respell(sql("""select distinct vehicle_id, i.action, i.stage, i.opened, i.closed, i.subject from investigations i join actions a on a.action = i.action and a.kind = 'investigation'""")).drop("line").unique().write_parquet(CASES / "looks.parquet")
+    info = {(r["line"], r["case"]): r for r in big.iter_rows(named=True) if r["name"]}
+    kin, has_page = relatives(big, centre, graph.build()), set(pages)
+    near_count = {}
+    for v, k, n in every.join(big.select("line", "case", "k"), on=["line", "case"]).group_by("vehicle_id", "k").agg(pl.len().alias("n")).iter_rows():
+        near_count[v, k] = n
+    build, jobs = [p for p in pages if not only or p in only], []
+    for at in range(0, len(build), 150):
+        mine = build[at:at + 150]
+        lines = {p.rsplit("|", 1)[0] for p in mine}
+        cases_ = {key: r for key, r in info.items() if key[0] in lines}
+        family = {r["k"]: kin[r["k"]] for r in cases_.values() if r["k"] in kin}
+        relevant = {(f"{b}|{y}", k) for links in family.values() for b, k, years in links for y in years}
+        jobs.append((len(jobs), mine, today, cases_, family, {x: near_count[x] for x in relevant if x in near_count}, has_page))
+    place = pl.DataFrame(dict(vehicle_id=build, job=[i // 150 for i in range(len(build))]), schema_overrides=dict(job=pl.Int32))
+    chunks = CASES / "chunks"
+    shutil.rmtree(chunks, ignore_errors=True)
+    copy(f"""select job, vehicle_id, row, "case", odi, received, miles, severe::int as severe, crash, fire, injured, deaths, groups, text from wanted join complaints using (odi)""",
+         chunks, "job", wanted=every.select("vehicle_id", "row", "odi", "case").join(place, on="vehicle_id"))
+    latest = {}
+    with cf.ProcessPoolExecutor(min(5, len(jobs))) as pool:
+        for i, part in enumerate(pool.map(_pages, jobs)):
+            latest |= part
+            if i % 10 == 9:
+                print(f"{len(latest):,}/{len(build):,} cars", flush=True)
+    sizes = [v.pop() for v in latest.values()]
     (SITE / "latest.json").write_bytes(publish.dump(dict(day=str(today), cars=latest)))
     print(f"{len(sizes):,} cars, {sum(sizes) / 2**20:,.0f} MB, largest {max(sizes) / 2**20:.1f} MB")
 
@@ -191,7 +231,7 @@ def write_field(today=None, least=12):
     big = pl.read_parquet(CASES / "cases.parquet").filter((pl.col("n") >= least) & pl.col("name").is_not_null())
     rows = complaints().join(pl.read_parquet(CASES / "label.parquet"), on=["line", "row"]).join(big, on=["line", "case"])
     rows = rows.join(sql("select odi, received, groups from complaints where received >= '2000-01-01'"), on="odi").sort("k", "received", "odi")
-    shown = {p.stem for p in (SITE / "car").glob("*.json")}
+    shown = {p.stem for p in (SITE / "car").glob("*.gz")}
     lamps, side, epoch = [], [], dt.date(1970, 1, 1)
     for _, g in rows.group_by("k", maintain_order=True):
         once = g.unique("odi", keep="first", maintain_order=True)

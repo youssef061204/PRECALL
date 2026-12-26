@@ -25,6 +25,13 @@ export function unpack(text: string): Int8Array {
   return out;
 }
 
+/** Rows packed as 4-bit integers, two to a byte. */
+export function unpack4(text: string): Int8Array {
+  const raw = atob(text), out = new Int8Array(raw.length * 2);
+  for (let i = 0; i < raw.length; i++) { const b = raw.charCodeAt(i); out[2 * i] = (b & 15) - 8; out[2 * i + 1] = (b >> 4) - 8; }
+  return out;
+}
+
 export function scores(question: Float32Array, rows: Int8Array): Float32Array {
   const out = new Float32Array(rows.length / DIM);
   for (let r = 0; r < out.length; r++) {
@@ -45,8 +52,8 @@ export type Answer = {
 };
 
 export function answer(question: Float32Array, car: Car, limits: Limits): Answer {
-  const centre = scores(question, unpack(car.vc)), report = scores(question, unpack(car.vr));
-  const bulletin = scores(question, unpack(car.vb)), recall = scores(question, unpack(car.vx));
+  const centre = scores(question, unpack(car.vc)), report = scores(question, unpack4(car.vr));
+  const bulletin = scores(question, unpack4(car.vb)), recall = scores(question, unpack(car.vx));
   // A case is as close as its average and its three closest members, equally weighted.
   const total = new Float32Array(car.cases.length);
   const order = best(report);

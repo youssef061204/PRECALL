@@ -11,7 +11,7 @@ const out = $('answer'), status = $('status'), gauge = $('gauge'), go = form.que
 const base = document.body.dataset.base!;
 let car: Promise<Car> | undefined, turn = 0;
 
-const load = () => car ??= fetch(`${base}data/car/${form.dataset.slug}.json`).then((r) => { if (!r.ok) throw new Error('The records for this car could not be loaded. Try again.'); return r.json() as Promise<Car>; })
+const load = () => car ??= fetch(`${base}data/car/${form.dataset.slug}.gz`).then((r) => { if (!r.ok || !r.body) throw new Error('The records for this car could not be loaded. Try again.'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() as Promise<Car>; })
   .catch((e) => { car = undefined; throw e; });
 const miles = () => { const n = parseInt(milesBox.value.replace(/\D/g, ''), 10); return Number.isFinite(n) && n > 0 && n < 1e6 ? n : null; };
 

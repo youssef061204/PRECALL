@@ -6,6 +6,7 @@ target    a new investigation, or a recall NHTSA pushed for, on that unit in the
 as of     only what was public on the day. Complaints count from 14 days after NHTSA received them.
 """
 import datetime as dt
+import os
 
 import duckdb
 import numpy as np
@@ -20,10 +21,14 @@ WORDS = dict(fire=r"\bfire|flame|smok|burn", stall="stall|shut ?off|shuts off|lo
              crash="crash|accident|collision", highway="highway|freeway|interstate", replaced="replac", recall="recall", parts="parts? (?:are|is|were|was)? ?not (?:yet )?available")
 
 
-def connect(cut=None):
+def connect(cut=None, memory="4GB"):
     """cut: physically drop everything after this day, to prove that nothing later is used."""
     db = duckdb.connect()
-    db.execute("set memory_limit='4GB'")
+    db.execute(f"set memory_limit='{memory}'")
+    db.execute("set threads=4")
+    spill = DATA / "tmp" / str(os.getpid())                                  # lets large steps use the disk
+    spill.mkdir(parents=True, exist_ok=True)
+    db.execute(f"set temp_directory='{spill.as_posix()}'")
     t = (DATA / "tables").as_posix()
     late = f"where received <= '{cut}'" if cut else ""
     flags = ", ".join(f"regexp_matches(lower(text), '{p}')::tinyint as w_{k}" for k, p in WORDS.items())
@@ -101,8 +106,8 @@ def columns(frame):
     return [c for c in frame.columns if c not in KEYS]
 
 
-def build(first=2008, last=2025, today=None):
-    db, out, edges = connect(), [], None
+def build(first=2008, last=2025, today=None, memory="4GB"):
+    db, out, edges = connect(memory=memory), [], None
     for day in quarters(first, last):
         if today and day + dt.timedelta(days=HORIZON) > today:
             break                                      # its year is not over, so it cannot be scored

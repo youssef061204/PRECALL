@@ -12,7 +12,7 @@
 .ask textarea::placeholder { color: var(--dim); opacity: 1; }
 .ask .row { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 1.6rem; }
 .ask .miles { display: grid; gap: .3rem; font-size: .875rem; }
-.ask .miles input { width: 9.5rem; background: transparent; border: 1px solid var(--dim); padding: .7rem .8rem; border-radius: 0; font-family: var(--mono); }
+.ask .miles input { width: 9.5rem; background: transparent; border: 1px solid var(--dim); padding: .7rem .8rem; border-radius: 0; }
 .ask .go { background: var(--mark); color: var(--night); border: 0; padding: .95rem 1.7rem; font-weight: 700; min-height: 3rem; }
 .ask .go:hover { background: #fff; } .ask .go[disabled] { opacity: .55; cursor: progress; }
 .ask .tries { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .9375rem; }
@@ -68,7 +68,7 @@
 .faults li a { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) 8.5rem 7.5rem 8.5rem; gap: .2rem 1.2rem; align-items: center; padding: .7rem 0; border-bottom: 1px solid var(--hair); text-decoration: none; }
 .faults li a:hover { background: var(--wash); } .faults .part { width: 1.9rem; height: 1.9rem; }
 .faults .name { font: 650 1.1875rem/1.2 var(--head); font-stretch: 106%; } .faults .n { text-align: right; font-size: .9375rem; }
-.spark { width: 100%; height: 26px; fill: var(--ink); } .spark path { stroke: var(--hair); fill: none; }
+.spark { width: 100%; height: 26px; fill: var(--ink); } .spark path { stroke: var(--hair); fill: none; } .spark .b { stroke: none; fill: var(--ink); }
 .recalls { padding: 1rem var(--edge) 3rem; max-width: 78rem; } .recalls h2 { font-size: clamp(1.4rem, 2.6vw, 2rem); margin-bottom: 1rem; }
 .recalls .docs { border-top: 1px solid var(--rule); padding-top: 1rem; }
 .recalls .none { font: 400 1.0625rem/1.5 var(--text); }

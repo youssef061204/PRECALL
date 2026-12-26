@@ -2,7 +2,7 @@
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 interface Props { label: string }
 ---
-<div class="panel" style={`--still:url(${base}/panel.webp)`}>
+<div class="panel" style={`--still:url(${base}/panel.jpg)`}>
   <canvas role="img" aria-label={Astro.props.label}></canvas>
   <div class="labels" aria-hidden="true"></div>
   <div class="readout" hidden></div>

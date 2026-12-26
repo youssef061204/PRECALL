@@ -8,6 +8,7 @@ import facts from '../../../evidence/data.json';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const file = join(process.cwd(), 'public/data/watchlist.json');
 const watch = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+const points = existsSync(join(process.cwd(), 'public/data/field.json')) ? JSON.parse(readFileSync(join(process.cwd(), 'public/data/field.json'), 'utf8')).points : 0;
 const years = Array.from({ length: 33 }, (_, i) => 2027 - i);
 ---
 <Page title="PRECALL: is it just me, or is my car defective?" description="Describe what your car is doing. See how many owners report the same fault, what the carmaker told dealers, and whether a free repair exists." material="night" path="">
@@ -28,8 +29,8 @@ const years = Array.from({ length: 33 }, (_, i) => 2027 - i);
       </details>
       <div class="send"><button type="submit" class="go">Find the fault</button><p role="status" id="said"></p></div>
     </form>
-    <Panel label={`${num(facts.complaints_since_2000)} owners' reports since 2000, one point of light each, grouped by part of the car. Amber groups are rising.`} />
-    <p class="key"><span><i></i>One point is one owner's report</span><span><i class="bright"></i>Brighter is more recent</span><span><i class="amber"></i>Amber: reports are rising</span></p>
+    <Panel label={`${num(points)} owners' reports since 2000, one point of light each, grouped by part of the car. Amber groups are rising.`} />
+    <p class="key"><span><i></i>One point is one owner's report, {num(points)} in all</span><span><i class="bright"></i>Brighter is more recent</span><span><i class="amber"></i>Amber: reports are rising</span></p>
   </div>
   <section class="mine" id="mine" hidden><h2>Cars you watch</h2><ul id="mine-list"></ul></section>
   <section class="below">

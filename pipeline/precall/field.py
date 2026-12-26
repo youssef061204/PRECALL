@@ -10,6 +10,7 @@ field.bin, little-endian:
   per case   f32 x, y (wide), f32 x, y (tall), u32 start, u32 count, u8 group, u8 flags, u16 zero
   per point  u16 days since the first day, sorted within each case
 """
+import concurrent.futures as cf
 import struct
 
 import numpy as np
@@ -92,8 +93,8 @@ def write(path, cases):
     counts = np.array([len(c["days"]) for c in cases])
     groups = np.array([c["group"] for c in cases])
     names = sorted(set(groups))
-    wide, wide_boxes, wide_size = layout(counts, groups, 1.25)
-    tall, tall_boxes, tall_size = layout(counts, groups, 0.95)
+    with cf.ProcessPoolExecutor(2) as pool:
+        (wide, wide_boxes, wide_size), (tall, tall_boxes, tall_size) = pool.map(layout, [counts] * 2, [groups] * 2, [1.25, 0.95])
     first = min(int(c["days"][0]) for c in cases)
     starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
     head = np.zeros(len(cases), np.dtype([("p", "<f4", 4), ("start", "<u4"), ("count", "<u4"), ("group", "u1"), ("flags", "u1"), ("zero", "<u2")]))
@@ -103,4 +104,4 @@ def write(path, cases):
     head["flags"] = [c["flags"] for c in cases]
     days = np.concatenate([np.asarray(c["days"]) - first for c in cases]).astype("<u2")
     path.write_bytes(struct.pack("<IIi", len(cases), len(days), first) + head.tobytes() + days.tobytes())
-    return dict(groups=names, wide=dict(size=wide_size, boxes=wide_boxes), tall=dict(size=tall_size, boxes=tall_boxes))
+    return dict(points=len(days), groups=names, wide=dict(size=wide_size, boxes=wide_boxes), tall=dict(size=tall_size, boxes=tall_boxes))
