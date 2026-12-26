@@ -1,0 +1,62 @@
+{
+ "command": "uv run --group train python train/evaluate.py",
+ "questions": 29,
+ "pairs": 580,
+ "metric": "nDCG@10 x 100",
+ "systems": {
+  "bm25": 77.5,
+  "random": 62.2,
+  "untouched-768": 84.9,
+  "untouched-256": 83.9,
+  "untouched-256-centred": 83.7,
+  "encoder-768": 87.4,
+  "encoder-256": 86.9,
+  "encoder-256-centred": 87.9,
+  "teacher": 85.8
+ },
+ "gain_over_bm25": {
+  "mean": 10.4,
+  "interval95": [
+   6.6,
+   14.5
+  ]
+ },
+ "gain_over_untouched-768": {
+  "mean": 3.0,
+  "interval95": [
+   -0.6,
+   6.4
+  ]
+ },
+ "gain_over_untouched-256-centred": {
+  "mean": 4.1,
+  "interval95": [
+   0.1,
+   8.3
+  ]
+ },
+ "gain_over_teacher": {
+  "mean": 2.0,
+  "interval95": [
+   -0.4,
+   4.6
+  ]
+ },
+ "score_by_grade": {
+  "0": {
+   "p10": -0.106,
+   "median": 0.072,
+   "p90": 0.263
+  },
+  "1": {
+   "p10": 0.139,
+   "median": 0.301,
+   "p90": 0.451
+  },
+  "2": {
+   "p10": 0.288,
+   "median": 0.448,
+   "p90": 0.613
+  }
+ }
+}

@@ -1,0 +1,247 @@
+{
+ "command": "uv run --group train python train/backtest.py",
+ "unit": "model year x part group, 3+ distinct complaints in the past year, no government action in the past year",
+ "target": "new NHTSA investigation or NHTSA-influenced recall within 365 days",
+ "spans": {
+  "tune 2020-2022": {
+   "forecasts": 12,
+   "units": 74630,
+   "base_rate": 2.7,
+   "methods": {
+    "model": {
+     "precision50": 16.7,
+     "interval95": [
+      2.4,
+      34.5
+     ],
+     "actions": 14
+    },
+    "raw_count": {
+     "precision50": 9.2,
+     "interval95": [
+      3.3,
+      16.3
+     ],
+     "actions": 13
+    },
+    "growth": {
+     "precision50": 6.2,
+     "interval95": [
+      3.2,
+      9.8
+     ],
+     "actions": 18
+    },
+    "surge": {
+     "precision50": 4.7,
+     "interval95": [
+      2.4,
+      7.5
+     ],
+     "actions": 17
+    },
+    "severe": {
+     "precision50": 10.3,
+     "interval95": [
+      3.7,
+      18.4
+     ],
+     "actions": 13
+    },
+    "prior_action": {
+     "precision50": 15.2,
+     "interval95": [
+      5.5,
+      26.2
+     ],
+     "actions": 18
+    },
+    "random": {
+     "precision50": 2.0,
+     "interval95": [
+      0.8,
+      3.4
+     ],
+     "actions": 10
+    }
+   },
+   "best_simple": "prior_action",
+   "gain_over_best_simple": {
+    "points": 1.5,
+    "interval95": [
+     -10.9,
+     14.6
+    ]
+   },
+   "calibration": [
+    {
+     "said": 0.2,
+     "happened": 0.07
+    },
+    {
+     "said": 0.34,
+     "happened": 0.28
+    },
+    {
+     "said": 0.48,
+     "happened": 0.62
+    },
+    {
+     "said": 0.64,
+     "happened": 1.17
+    },
+    {
+     "said": 0.82,
+     "happened": 1.13
+    },
+    {
+     "said": 1.05,
+     "happened": 1.86
+    },
+    {
+     "said": 1.36,
+     "happened": 1.9
+    },
+    {
+     "said": 1.87,
+     "happened": 2.79
+    },
+    {
+     "said": 2.97,
+     "happened": 5.09
+    },
+    {
+     "said": 9.62,
+     "happened": 12.13
+    }
+   ]
+  },
+  "confirm 2023-2025": {
+   "forecasts": 12,
+   "units": 76681,
+   "base_rate": 2.88,
+   "methods": {
+    "model": {
+     "precision50": 6.5,
+     "interval95": [
+      3.8,
+      9.7
+     ],
+     "actions": 24
+    },
+    "raw_count": {
+     "precision50": 9.2,
+     "interval95": [
+      4.8,
+      14.7
+     ],
+     "actions": 19
+    },
+    "growth": {
+     "precision50": 12.7,
+     "interval95": [
+      8.0,
+      17.8
+     ],
+     "actions": 32
+    },
+    "surge": {
+     "precision50": 11.8,
+     "interval95": [
+      8.1,
+      15.8
+     ],
+     "actions": 44
+    },
+    "severe": {
+     "precision50": 7.5,
+     "interval95": [
+      3.7,
+      12.4
+     ],
+     "actions": 16
+    },
+    "prior_action": {
+     "precision50": 8.7,
+     "interval95": [
+      5.0,
+      13.0
+     ],
+     "actions": 19
+    },
+    "random": {
+     "precision50": 3.7,
+     "interval95": [
+      2.0,
+      5.4
+     ],
+     "actions": 19
+    }
+   },
+   "best_simple": "growth",
+   "gain_over_best_simple": {
+    "points": -6.2,
+    "interval95": [
+     -11.6,
+     -0.9
+    ]
+   },
+   "calibration": [
+    {
+     "said": 0.25,
+     "happened": 0.52
+    },
+    {
+     "said": 0.45,
+     "happened": 1.04
+    },
+    {
+     "said": 0.66,
+     "happened": 1.42
+    },
+    {
+     "said": 0.88,
+     "happened": 1.53
+    },
+    {
+     "said": 1.14,
+     "happened": 2.01
+    },
+    {
+     "said": 1.47,
+     "happened": 2.33
+    },
+    {
+     "said": 1.93,
+     "happened": 3.26
+    },
+    {
+     "said": 2.67,
+     "happened": 3.93
+    },
+    {
+     "said": 4.16,
+     "happened": 5.31
+    },
+    {
+     "said": 11.33,
+     "happened": 7.41
+    }
+   ]
+  }
+ },
+ "top_features": [
+  "part group",
+  "line_gov36",
+  "make_gov36",
+  "age",
+  "near12",
+  "focus",
+  "line_gov12",
+  "b_all",
+  "w_recall",
+  "n3",
+  "w_parts",
+  "growth"
+ ]
+}
