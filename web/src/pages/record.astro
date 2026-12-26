@@ -1,0 +1,58 @@
+---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Page from '../layouts/Page.astro';
+import '../styles/docket.css';
+import { day, num } from '../engine/format';
+import back from '../../../evidence/backtest.json';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const record = JSON.parse(readFileSync(join(process.cwd(), 'public/data/record.json'), 'utf8'));
+type Row = { precision50: number; interval95: number[]; actions: number; by_year: Record<string, number> };
+const spans = Object.values(back.spans) as unknown as { methods: Record<string, Row>; base_rate: number; units: number; forecasts: number; gain_over_best_simple: { points: number; interval95: number[] } }[];
+const [old, late] = spans as [typeof spans[0], typeof spans[0]];
+const names: Record<string, string> = { prior_action: 'Government just acted on a sister model year', model: 'Trained model (LightGBM, 40 signals)', growth: 'Fastest growth over a year', raw_count: 'Most reports', surge: 'Fastest growth over six months', severe: 'Most crashes, fires and injuries', paper_2026: 'Indicator from a 2026 conference paper, as we read it', random: 'Random list' };
+const order = Object.keys(names).sort((a, b) => old.methods[b]!.precision50 - old.methods[a]!.precision50);
+const ours = back.published_rule;
+const years = [...Object.entries(old.methods[ours]!.by_year), ...Object.entries(late.methods[ours]!.by_year)];
+const chance = { ...old.methods.random!.by_year, ...late.methods.random!.by_year } as Record<string, number>;
+const top = Math.max(...years.map(([, v]) => v)), W = 780, H = 190, wide = W / years.length;
+---
+<Page title="The Record: every forecast, scored in public | PRECALL" description="How often PRECALL's lists were right, what we tried that did not work, and the hash-chained log that proves no forecast was changed." material="paper" path="record">
+  <article class="docket">
+    <header><h1>The Record</h1>
+      <p class="lead">Every weekly list is frozen the day it is made and scored a year later, right or wrong. The first was issued on {day(record.live[0].day)}, so the first live score comes in {new Date(record.live[0].ends).getUTCFullYear() + (new Date(record.live[0].ends).getUTCMonth() > 10 ? 1 : 0)}. Until then, this is how the same rule would have done.</p></header>
+
+    <section><h2>We trained a model. A simple rule beat it.</h2>
+      <p>We tested eight ways to pick the 50 faults most likely to draw a new investigation or NHTSA-influenced recall within a year. Methods were chosen on 2013–2022. The years 2023–2025 were kept aside to check the choice.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">How the list is made</th><th scope="col">Right, 2013–2022</th><th scope="col">Right, 2023–2025</th></tr></thead>
+        <tbody>{order.map((m) => <tr class={m === ours ? 'ours' : ''}><th scope="row">{names[m]}{m === ours && <span> (what we publish)</span>}</th>{[old, late].map((s) => <td><b>{s.methods[m]!.precision50.toFixed(1)}%</b><small>{s.methods[m]!.interval95.map((x) => x.toFixed(1)).join(' to ')}</small></td>)}</tr>)}</tbody>
+      </table></div>
+      <p class="note">Small figures are 95% intervals, resampling whole recalls and investigations. {num(old.forecasts + late.forecasts)} quarterly lists of 50, over {num(old.units + late.units)} candidate faults.</p>
+      <p>We had aimed for a model that was right 30% of the time and clearly ahead of every simple rule. It was not. In 2013–2022 it trailed our rule by {Math.abs(old.gain_over_best_simple.points)} points, and in 2023–2025 it trailed the best rule by {Math.abs(late.gain_over_best_simple.points)}. So the Watchlist uses the simple rule and shows no percentages beside each fault.</p>
+      <p>The simple rule has weakened too: growth did better in 2023–2025. We did not switch, because picking the winner after seeing the answers is how forecasts fool people. All of these lists are frozen side by side each week, so the public record will settle it.</p>
+    </section>
+
+    <section><h2>Good years and bad years</h2>
+      <figure><svg viewBox={`0 -26 ${W} ${H + 56}`} class="bars" role="img" aria-label={`Share of listed faults that drew action, by year: ${years.map(([y, v]) => `${y} ${v}%`).join(', ')}`}>
+        {years.map(([y, v], i) => { const h = v / top * H, r = chance[y]! / top * H; return <g><title>{y}: {v}% of ours, {chance[y]}% of a random list</title><rect x={i * wide} y="-20" width={wide} height={H + 20} fill="transparent" /><rect class="bar" x={i * wide + 5} y={H - h} width={wide - 10} height={h} /><path class="chance" d={`M${i * wide} ${H - r}h${wide}`} /><text x={i * wide + wide / 2} y={H - Math.max(h, r) - 8} text-anchor="middle" class="v">{Math.round(v)}%</text><text x={i * wide + wide / 2} y={H + 22} text-anchor="middle">{y}</text></g>; })}
+        <path d={`M0 ${H}H${W}`} class="axis" /></svg>
+        <figcaption><span><i class="solid"></i>Our rule</span><span><i class="line"></i>Random list</span><span>Year the list was made</span></figcaption></figure>
+    </section>
+
+    <section><h2>Live lists</h2>
+      <div class="scroll"><table><thead><tr><th scope="col">Issued</th><th scope="col">Year ends</th><th scope="col">Ours, so far</th><th scope="col">Growth</th><th scope="col">Random</th></tr></thead>
+        <tbody>{[...record.live].reverse().map((l: any) => <tr><th scope="row">{day(l.day)}</th><td>{day(l.ends)}</td><td>{l.so_far[ours]} of {l.size}</td><td>{l.so_far.growth}</td><td>{l.so_far.random}</td></tr>)}</tbody></table></div>
+    </section>
+
+    <section><h2>Check it yourself</h2>
+      <p>Each file's SHA-256 hash goes into a log, and each log line carries the hash of the line before. Changing one character of an old list breaks every line after it.</p>
+      <pre>uv run precall verify</pre>
+      <ul class="book">{[...record.book].reverse().map((e: any) => <li><b>{e.file}</b><code>{e.sha256}</code></li>)}</ul>
+    </section>
+
+    <section><h2>What these figures cannot tell you</h2>
+      <p>A fault on the list may never lead to action, and a fault that is missing may still be serious. Government action depends on staff, politics and which carmaker moves first. NHTSA also renamed many models and parts in its files in 2021, so our past tests see tidier data than anyone had at the time. Faults the government acted on in the previous year are left out, because naming those is not a forecast.</p>
+    </section>
+  </article>
+</Page>

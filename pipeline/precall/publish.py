@@ -16,11 +16,13 @@ from .db import sql
 
 SAMPLE, PER_CASE, TEXT = 320, 40, 700
 LEAST = 4                          # complaints a case needs, on this car, to be shown
-LINK = 0.42                        # case-to-bulletin similarity needed to show them together
-LINK_RECALL = 0.42
+LINK = 0.40                        # case-to-bulletin similarity needed to show them together
+LINK_RECALL = 0.36
 FREE = (r"(?i)customer satisfaction program|extended (?:warranty|coverage)|(?:warranty|coverage) (?:extension|is extended|has been extended)|"
         r"extend(?:s|ing|ed)? (?:the |its )?(?:[a-z-]+ ){0,4}(?:warranty|coverage)|special coverage|free of charge|no (?:charge|cost) to|"
-        r"customer support program|service campaign")
+        r"customer support program")
+CAMPAIGN = r"(?i)(?:service|satisfaction|improvement|support) (?:campaign|notification|program)|emissions? recall"      # counts when the text opens with it
+DENY = r"(?i)incentive|\bexpired on|prior to sale|job aid|labor time|claim(?:s|ing)? (?:guide|procedure|submission)|warranty (?:bulletin|policy|manual)|per TSB|previously released recall|no longer (?:active|eligible)|dealer stock|delivery stop|stop sale|chassis advisory|conducting a study|document revision"
 FORD = r"^\d\d[BMN]\d\d"          # Ford's own numbers for programs that pay for a repair without a recall
 
 
@@ -57,8 +59,11 @@ def rising(dates, today):
 
 
 def bulletins_with_flags(frame):
-    paid = pl.col("type").is_in(["Warranty Program/Extension"]) | pl.col("summary").str.contains(FREE) | pl.col("document").str.contains(FORD)
-    return frame.with_columns(free=paid.fill_null(False))
+    """free: the maker pays for this repair, for some cars or for longer than the normal warranty.
+    NHTSA's own label "Warranty Program/Extension" is not enough: it also holds dealer incentives and claim rules."""
+    said = pl.col("summary").fill_null("")
+    paid = said.str.contains(FREE) | said.str.head(130).str.contains(CAMPAIGN) | (pl.col("type") == "Service Campaign") | pl.col("document").str.contains(FORD)
+    return frame.with_columns(free=paid.fill_null(False) & ~said.str.contains(DENY))
 
 
 def car(vehicle_id, complaints, bulletins, recalls, actions, names, siblings, today):
@@ -109,7 +114,7 @@ def car(vehicle_id, complaints, bulletins, recalls, actions, names, siblings, to
         vr=pack(v[sample]),
         bulletins=[dict(id=b["bulletin"], doc=b["document"], d=str(b["added"]), free=b["free"], t=(b["summary"] or "")[:900]) for b in bulletins.iter_rows(named=True)],
         vb=pack(bv),
-        recalls=[dict(id=r["campaign"], d=str(r["received"]), dnd=r["do_not_drive"], park=r["park_outside"], t=r["defect"], fix=r["remedy"]) for r in recalls.iter_rows(named=True)],
+        recalls=[dict(id=r["campaign"], d=str(r["received"]), dnd=r["do_not_drive"], park=r["park_outside"], g=r["groups"].to_list() if hasattr(r["groups"], "to_list") else list(r["groups"] or []), t=r["defect"], fix=r["remedy"]) for r in recalls.iter_rows(named=True)],
         vx=pack(rv),
         investigations=actions)
 

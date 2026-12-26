@@ -2,164 +2,242 @@
  "command": "uv run --group train python train/backtest.py",
  "unit": "model year x part group, 3+ distinct complaints in the past year, no government action in the past year",
  "target": "new NHTSA investigation or NHTSA-influenced recall within 365 days",
+ "published_rule": "prior_action",
  "spans": {
-  "tune 2020-2022": {
-   "forecasts": 12,
-   "units": 74630,
-   "base_rate": 2.7,
+  "chosen on 2013-2022": {
+   "forecasts": 40,
+   "units": 265046,
+   "base_rate": 2.36,
    "methods": {
     "model": {
-     "precision50": 16.7,
+     "precision50": 16.4,
      "interval95": [
-      2.4,
-      34.5
+      10.3,
+      23.7
      ],
-     "actions": 14
-    },
-    "raw_count": {
-     "precision50": 9.2,
-     "interval95": [
-      3.3,
-      16.3
-     ],
-     "actions": 13
-    },
-    "growth": {
-     "precision50": 6.2,
-     "interval95": [
-      3.2,
-      9.8
-     ],
-     "actions": 18
-    },
-    "surge": {
-     "precision50": 4.7,
-     "interval95": [
-      2.4,
-      7.5
-     ],
-     "actions": 17
-    },
-    "severe": {
-     "precision50": 10.3,
-     "interval95": [
-      3.7,
-      18.4
-     ],
-     "actions": 13
+     "actions": 88,
+     "by_year": {
+      "2013": 13.5,
+      "2014": 10.0,
+      "2015": 3.0,
+      "2016": 8.0,
+      "2017": 31.0,
+      "2018": 34.5,
+      "2019": 14.5,
+      "2020": 14.0,
+      "2021": 27.0,
+      "2022": 8.0
+     }
     },
     "prior_action": {
-     "precision50": 15.2,
+     "precision50": 17.2,
      "interval95": [
-      5.5,
-      26.2
+      12.6,
+      22.1
      ],
-     "actions": 18
+     "actions": 86,
+     "by_year": {
+      "2013": 8.0,
+      "2014": 14.0,
+      "2015": 16.0,
+      "2016": 11.0,
+      "2017": 25.0,
+      "2018": 36.0,
+      "2019": 16.5,
+      "2020": 5.0,
+      "2021": 22.0,
+      "2022": 18.5
+     }
+    },
+    "growth": {
+     "precision50": 7.1,
+     "interval95": [
+      5.1,
+      9.3
+     ],
+     "actions": 67,
+     "by_year": {
+      "2013": 5.5,
+      "2014": 5.5,
+      "2015": 4.0,
+      "2016": 2.5,
+      "2017": 13.0,
+      "2018": 18.0,
+      "2019": 4.0,
+      "2020": 1.5,
+      "2021": 6.0,
+      "2022": 11.0
+     }
+    },
+    "raw_count": {
+     "precision50": 7.9,
+     "interval95": [
+      5.3,
+      11.1
+     ],
+     "actions": 46,
+     "by_year": {
+      "2013": 5.5,
+      "2014": 11.0,
+      "2015": 2.0,
+      "2016": 4.0,
+      "2017": 14.0,
+      "2018": 12.0,
+      "2019": 3.0,
+      "2020": 7.0,
+      "2021": 9.0,
+      "2022": 11.5
+     }
+    },
+    "surge": {
+     "precision50": 5.7,
+     "interval95": [
+      4.2,
+      7.4
+     ],
+     "actions": 68,
+     "by_year": {
+      "2013": 6.5,
+      "2014": 6.5,
+      "2015": 5.5,
+      "2016": 2.5,
+      "2017": 8.0,
+      "2018": 9.0,
+      "2019": 5.0,
+      "2020": 2.5,
+      "2021": 4.0,
+      "2022": 7.5
+     }
+    },
+    "severe": {
+     "precision50": 6.8,
+     "interval95": [
+      4.1,
+      10.1
+     ],
+     "actions": 37,
+     "by_year": {
+      "2013": 4.0,
+      "2014": 7.0,
+      "2015": 2.0,
+      "2016": 2.5,
+      "2017": 5.0,
+      "2018": 9.5,
+      "2019": 7.0,
+      "2020": 8.0,
+      "2021": 17.0,
+      "2022": 6.0
+     }
+    },
+    "paper_2026": {
+     "precision50": 5.1,
+     "interval95": [
+      2.8,
+      7.9
+     ],
+     "actions": 33,
+     "by_year": {
+      "2013": 3.0,
+      "2014": 8.0,
+      "2015": 5.0,
+      "2016": 5.0,
+      "2017": 2.5,
+      "2018": 4.5,
+      "2019": 2.0,
+      "2020": 12.0,
+      "2021": 6.0,
+      "2022": 2.5
+     }
     },
     "random": {
-     "precision50": 2.0,
+     "precision50": 2.1,
      "interval95": [
-      0.8,
-      3.4
+      1.4,
+      2.9
      ],
-     "actions": 10
+     "actions": 37,
+     "by_year": {
+      "2013": 1.5,
+      "2014": 2.0,
+      "2015": 1.5,
+      "2016": 2.0,
+      "2017": 3.0,
+      "2018": 2.5,
+      "2019": 3.0,
+      "2020": 1.5,
+      "2021": 2.0,
+      "2022": 2.5
+     }
     }
    },
    "best_simple": "prior_action",
    "gain_over_best_simple": {
-    "points": 1.5,
+    "points": -0.8,
     "interval95": [
-     -10.9,
-     14.6
+     -6.0,
+     4.7
     ]
    },
    "calibration": [
     {
-     "said": 0.2,
-     "happened": 0.07
+     "said": 0.24,
+     "happened": 0.21
     },
     {
-     "said": 0.34,
-     "happened": 0.28
+     "said": 0.43,
+     "happened": 0.51
     },
     {
-     "said": 0.48,
-     "happened": 0.62
+     "said": 0.59,
+     "happened": 0.81
     },
     {
-     "said": 0.64,
-     "happened": 1.17
+     "said": 0.77,
+     "happened": 1.06
     },
     {
-     "said": 0.82,
-     "happened": 1.13
+     "said": 0.97,
+     "happened": 1.31
     },
     {
-     "said": 1.05,
-     "happened": 1.86
+     "said": 1.23,
+     "happened": 1.57
     },
     {
-     "said": 1.36,
+     "said": 1.6,
      "happened": 1.9
     },
     {
-     "said": 1.87,
-     "happened": 2.79
+     "said": 2.18,
+     "happened": 2.4
     },
     {
-     "said": 2.97,
-     "happened": 5.09
+     "said": 3.36,
+     "happened": 4.19
     },
     {
-     "said": 9.62,
-     "happened": 12.13
+     "said": 9.48,
+     "happened": 9.63
     }
    ]
   },
-  "confirm 2023-2025": {
+  "confirmed on 2023-2025": {
    "forecasts": 12,
    "units": 76681,
    "base_rate": 2.88,
    "methods": {
     "model": {
-     "precision50": 6.5,
+     "precision50": 6.7,
      "interval95": [
       3.8,
-      9.7
+      9.9
      ],
-     "actions": 24
-    },
-    "raw_count": {
-     "precision50": 9.2,
-     "interval95": [
-      4.8,
-      14.7
-     ],
-     "actions": 19
-    },
-    "growth": {
-     "precision50": 12.7,
-     "interval95": [
-      8.0,
-      17.8
-     ],
-     "actions": 32
-    },
-    "surge": {
-     "precision50": 11.8,
-     "interval95": [
-      8.1,
-      15.8
-     ],
-     "actions": 44
-    },
-    "severe": {
-     "precision50": 7.5,
-     "interval95": [
-      3.7,
-      12.4
-     ],
-     "actions": 16
+     "actions": 25,
+     "by_year": {
+      "2023": 7.5,
+      "2024": 7.5,
+      "2025": 5.0
+     }
     },
     "prior_action": {
      "precision50": 8.7,
@@ -167,7 +245,77 @@
       5.0,
       13.0
      ],
-     "actions": 19
+     "actions": 19,
+     "by_year": {
+      "2023": 9.0,
+      "2024": 8.0,
+      "2025": 9.0
+     }
+    },
+    "growth": {
+     "precision50": 12.7,
+     "interval95": [
+      8.0,
+      17.8
+     ],
+     "actions": 32,
+     "by_year": {
+      "2023": 19.0,
+      "2024": 9.0,
+      "2025": 10.0
+     }
+    },
+    "raw_count": {
+     "precision50": 9.2,
+     "interval95": [
+      4.8,
+      14.7
+     ],
+     "actions": 19,
+     "by_year": {
+      "2023": 7.5,
+      "2024": 12.5,
+      "2025": 7.5
+     }
+    },
+    "surge": {
+     "precision50": 11.8,
+     "interval95": [
+      8.1,
+      15.8
+     ],
+     "actions": 44,
+     "by_year": {
+      "2023": 9.5,
+      "2024": 13.5,
+      "2025": 12.5
+     }
+    },
+    "severe": {
+     "precision50": 7.5,
+     "interval95": [
+      3.7,
+      12.4
+     ],
+     "actions": 16,
+     "by_year": {
+      "2023": 14.5,
+      "2024": 5.5,
+      "2025": 2.5
+     }
+    },
+    "paper_2026": {
+     "precision50": 4.5,
+     "interval95": [
+      1.6,
+      8.4
+     ],
+     "actions": 11,
+     "by_year": {
+      "2023": 3.5,
+      "2024": 7.0,
+      "2025": 3.0
+     }
     },
     "random": {
      "precision50": 3.7,
@@ -175,25 +323,30 @@
       2.0,
       5.4
      ],
-     "actions": 19
+     "actions": 19,
+     "by_year": {
+      "2023": 2.5,
+      "2024": 4.5,
+      "2025": 4.0
+     }
     }
    },
    "best_simple": "growth",
    "gain_over_best_simple": {
-    "points": -6.2,
+    "points": -6.0,
     "interval95": [
-     -11.6,
-     -0.9
+     -11.5,
+     -0.6
     ]
    },
    "calibration": [
     {
      "said": 0.25,
-     "happened": 0.52
+     "happened": 0.57
     },
     {
      "said": 0.45,
-     "happened": 1.04
+     "happened": 0.99
     },
     {
      "said": 0.66,
@@ -201,31 +354,31 @@
     },
     {
      "said": 0.88,
-     "happened": 1.53
+     "happened": 1.54
     },
     {
      "said": 1.14,
-     "happened": 2.01
+     "happened": 1.93
     },
     {
      "said": 1.47,
-     "happened": 2.33
+     "happened": 2.49
     },
     {
      "said": 1.93,
-     "happened": 3.26
+     "happened": 3.09
     },
     {
      "said": 2.67,
-     "happened": 3.93
+     "happened": 3.98
     },
     {
      "said": 4.16,
-     "happened": 5.31
+     "happened": 5.44
     },
     {
-     "said": 11.33,
-     "happened": 7.41
+     "said": 11.32,
+     "happened": 7.3
     }
    ]
   }
@@ -237,11 +390,11 @@
   "age",
   "near12",
   "focus",
-  "line_gov12",
   "b_all",
-  "w_recall",
   "n3",
-  "w_parts",
+  "kin12",
+  "w_recall",
+  "n6",
   "growth"
  ]
 }

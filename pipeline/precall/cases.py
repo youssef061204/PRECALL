@@ -6,8 +6,8 @@ arrived by then, so the state on any past date is exactly what a run on that dat
 """
 import numpy as np
 
-JOIN = 0.62          # similarity to a case's average needed to join it
-MERGE = 0.90         # similarity between two averages at which they are one fault
+JOIN = 0.35          # similarity to a case's average needed to join it
+MERGE = 0.65         # similarity between two averages at which they are one fault
 
 
 def group(vectors, join=JOIN, merge=MERGE):

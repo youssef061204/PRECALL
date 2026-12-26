@@ -31,6 +31,7 @@ const years = Array.from({ length: 33 }, (_, i) => 2027 - i);
     <Panel label={`${num(facts.complaints_since_2000)} owners' reports since 2000, one point of light each, grouped by part of the car. Amber groups are rising.`} />
     <p class="key"><span><i></i>One point is one owner's report</span><span><i class="bright"></i>Brighter is more recent</span><span><i class="amber"></i>Amber: reports are rising</span></p>
   </div>
+  <section class="mine" id="mine" hidden><h2>Cars you watch</h2><ul id="mine-list"></ul></section>
   <section class="below">
     <div class="facts">
       <p><b>{num(facts.complaints)}</b> reports by owners</p><p><b>{num(facts.bulletins)}</b> bulletins sent to dealers</p><p><b>{num(facts.recalls)}</b> recalls</p>
@@ -40,8 +41,8 @@ const years = Array.from({ length: 33 }, (_, i) => 2027 - i);
       <h2>All of it is public. Almost none of it is findable.</h2>
       <p>When a fault is common, owners report it to the government and the carmaker often writes to its dealers about it, sometimes with a free repair. Then the dealer tells you they have never seen it. PRECALL puts those records side by side and hands you the page to print.</p>
     </div>
-    {watch && <div class="rising"><h2>Most likely to see government action next</h2>
-      <ol>{watch.items.slice(0, 5).map((w: any) => <li><a href={`${base}/car/${w.slug}#case=${w.case}`}><b>{w.name}</b><span>{w.car}</span><span>{num(w.recent)} reports in the past year</span></a></li>)}</ol>
+    {watch && <div class="rising"><h2>Faults to watch this week</h2>
+      <ol>{watch.items.filter((w: any) => w.slug).slice(0, 5).map((w: any) => <li><a href={`${base}/car/${w.slug}${w.case != null ? `#case=${w.case}` : ''}`}><b>{w.name ?? w.part}</b><span>{w.car}</span><span>{num(w.recent)} reports in the past year</span></a></li>)}</ol>
       <p><a href={`${base}/watchlist`}>See the full Watchlist</a></p></div>}
   </section>
 </Page>
@@ -59,6 +60,7 @@ const years = Array.from({ length: 33 }, (_, i) => 2027 - i);
   small { display: block; padding-top: .4rem; font-size: .8125rem; color: var(--dim); }
   .send { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; } .go { background: var(--mark); color: var(--night); border: 0; font-weight: 700; padding: 1rem 1.9rem; font-size: 1.0625rem; } .go:hover { background: #fff; } #said { font-size: .9375rem; flex: 1 1 14rem; }
   .key { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; padding: .7rem 1rem; font-size: .8125rem; color: var(--dim); border-top: 1px solid var(--seam); } .key span { display: inline-flex; gap: .5rem; align-items: center; } .key i { width: .5rem; height: .5rem; border-radius: 50%; background: #565a56; } .key .bright { background: var(--mark); } .key .amber { background: var(--amber); }
+  .mine { padding: 1.6rem var(--edge); border-top: 1px solid var(--seam); } .mine h2 { font-size: 1.375rem; margin-bottom: .6rem; } .mine :global(a) { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; padding: .6rem 0; border-bottom: 1px solid var(--seam); text-decoration: none; } .mine :global(a:hover) { background: var(--panel); } .mine :global(span) { color: var(--dim); }
   .below { border-top: 1px solid var(--seam); }
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); padding: 0 var(--edge); border-bottom: 1px solid var(--seam); } .facts p { padding: 1.5rem 1rem 1.5rem 0; color: var(--dim); font-size: .9375rem; } .facts b { display: block; color: var(--mark); font: 700 clamp(1.7rem, 2.8vw, 2.6rem)/1.1 var(--head); font-stretch: 112%; font-variant-numeric: tabular-nums; } .facts .when { align-self: end; }
   .why { padding: clamp(2.6rem, 7vw, 6rem) var(--edge); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.4rem clamp(2rem, 6vw, 6rem); align-items: end; } .why h2 { font-size: clamp(2rem, 4.6vw, 4.2rem); } .why p { font: 400 1.25rem/1.5 var(--text); max-width: 46ch; }

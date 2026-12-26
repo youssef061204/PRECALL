@@ -1,5 +1,7 @@
 import { mountPanel } from './panel';
 import { embed } from './client';
+import { changes } from './watch';
+import { esc } from './format';
 
 /** make -> model -> { year: reports }. A negative count means too few reports for a page of its own. */
 type Cars = Record<string, Record<string, Record<string, number>>>;
@@ -58,3 +60,9 @@ $<HTMLFormElement>('start').addEventListener('submit', async (e) => {
 q.addEventListener('input', () => { void embed('warm').catch(() => undefined); void load().catch(() => undefined); }, { once: true });
 void load().catch(() => undefined);
 void mountPanel(document.querySelector<HTMLElement>('.panel')!, base);
+
+const mine = await changes(base);
+if (mine.length) {
+  $('mine').hidden = false;
+  $('mine-list').innerHTML = mine.map((m) => `<li><a href="${base}car/${m.slug}"><b>${esc(m.name)}</b><span>${esc(m.news)}</span></a></li>`).join('');
+}

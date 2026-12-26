@@ -48,6 +48,8 @@ h1, h2, h3 { font-family: var(--head); font-weight: 700; font-stretch: 112%; lin
 .night .foot { color: var(--dim); border-color: var(--seam); }
 .foot p { max-width: 78ch; }
 
+.stale { padding: .7rem var(--edge); font-size: .875rem; background: var(--mark); color: var(--night); } .paper .stale { background: var(--ink); color: var(--paper); }
+
 /* State lamps: always a shape and a word, never colour alone */
 .state { display: inline-flex; align-items: center; gap: .45em; font: 700 .8125rem/1.2 var(--read); }
 .state svg { width: 1.15em; height: 1.15em; flex: none; }

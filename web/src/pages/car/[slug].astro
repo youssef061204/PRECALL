@@ -23,6 +23,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'WebPage', name: `${
   <div class="top">
     <h1>{car.year} {car.make} <br />{car.model}</h1>
     <p class="counts"><span><b>{num(car.n)}</b> owners' reports, {month(car.since)} to {month(car.until)}</span><span><b>{car.recalls.length}</b> {car.recalls.length === 1 ? 'recall' : 'recalls'}</span><span><b>{num(car.bulletins.length)}</b> bulletins to dealers</span></p>
+    <p class="watch"><button type="button" id="watch" hidden data-name={name} data-now={JSON.stringify([car.n, car.recalls.length, car.bulletins.length])}>Watch this car</button><span role="status" id="watching"></span></p>
   </div>
   {danger.length > 0 && <aside class="alarm" aria-label="Safety warning">
     {danger.map((r) => <p><Fragment set:html={state('stop', `NHTSA: ${[r.dnd && 'do not drive', r.park && 'park outside'].filter(Boolean).join(', ')}`)} /> Recall {r.id} on some of these cars carries this warning. <a href="https://www.nhtsa.gov/recalls">Check your VIN now</a>.</p>)}

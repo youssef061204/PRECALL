@@ -2,6 +2,7 @@
 .top h1 { font-size: clamp(2.6rem, 8.4vw, 7.4rem); font-stretch: 120%; font-weight: 750; line-height: .92; letter-spacing: -.035em; }
 .top .counts { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin-top: 1.2rem; font-size: 1rem; }
 .top .counts b { font-weight: 700; }
+.watch { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin-top: 1.1rem; font-size: .9375rem; } .watch button { background: none; border: 1px solid var(--ink); padding: .6rem 1.1rem; min-height: 2.75rem; } .watch button:hover { background: var(--wash); } .watch button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .alarm { margin: 0 var(--edge) 1.5rem; border: 3px solid var(--red-ink); padding: 1rem 1.2rem; display: grid; gap: .4rem; }
 .alarm .state { font-size: 1.05rem; }
 
@@ -78,7 +79,7 @@
 }
 @media print {
   @page { size: letter; margin: .55in .6in; }
-  .bar, .top, .alarm, .ask, .verdict, .choices, .faults, .recalls, .foot, .act, .draft button, .skip { display: none !important; }
+  .bar, .stale, .top, .alarm, .ask, .verdict, .choices, .faults, .recalls, .foot, .act, .draft button, .skip { display: none !important; }
   #answer { padding: 0; } .case { display: block; padding: 0; font-size: 9.5pt; }
   .case h2 { font-size: 26pt; } .case header .lead { font-size: 12.5pt; margin: .5rem 0 .3rem; } .case .docket { font-size: 8pt; padding-bottom: .5rem; }
   .case > header { padding-bottom: .5rem; } .case .steps { position: static; padding: .4rem 0 .6rem; } .case .steps ol { gap: .3rem; } .case .steps li, .said, .reports blockquote, .caution { font-size: 9.5pt; line-height: 1.36; }

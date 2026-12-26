@@ -1,0 +1,15 @@
+{
+ "command": "train/free_draw.py draws the sample; labels are in train/gold/free3.csv",
+ "question": "Does the bulletin announce a repair the maker pays for, on some cars or beyond the normal warranty?",
+ "population": "flagged bulletins added in 2025 or later, on cars with 20 or more complaints",
+ "labelled": 60,
+ "right": 56,
+ "precision": 93.3,
+ "target": 90,
+ "earlier_draws": {
+  "first_rule": 80.0,
+  "second_rule": 86.7,
+  "note": "used to repair the rule, so not a fair test of it"
+ },
+ "labelled_by": "Claude, one pass; not yet checked by a person"
+}

@@ -1,0 +1,15 @@
+.docket { padding: clamp(1.6rem, 5vw, 4.5rem) var(--edge) 4rem; font: 400 1.125rem/1.55 var(--text); }
+.docket header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem clamp(2rem, 5vw, 5rem); align-items: end; padding-bottom: clamp(1.6rem, 4vw, 3.4rem); }
+.docket h1 { font-size: clamp(3rem, 9.5vw, 8.6rem); font-stretch: 122%; font-weight: 750; line-height: .86; letter-spacing: -.045em; }
+.docket .lead { font-size: clamp(1.2rem, 1.8vw, 1.45rem); line-height: 1.42; max-width: 52ch; }
+.docket section { border-top: 1px solid var(--rule); padding: 1.1rem 0 2.8rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: .9rem clamp(2rem, 5vw, 5rem); }
+.docket section > * { grid-column: 2; min-width: 0; } .docket section > h2 { grid-column: 1; grid-row: 1 / span 9; font-size: clamp(1.4rem, 2.4vw, 2.1rem); }
+.docket p, .docket li { max-width: 66ch; } .docket h3 { font-size: 1.2rem; padding-top: .5rem; } .docket ul.plain { display: grid; gap: .6rem; }
+.docket .note { font-size: .9375rem; color: var(--soft); }
+.scroll { overflow-x: auto; } .docket table { border-collapse: collapse; width: 100%; font: 400 .9375rem/1.4 var(--read); } .docket th, .docket td { text-align: left; padding: .65rem 1.2rem .65rem 0; border-bottom: 1px solid var(--hair); vertical-align: top; font-weight: 400; }
+.docket thead th { border-bottom: 1px solid var(--rule); font-size: .8125rem; color: var(--soft); vertical-align: bottom; } .docket td { font-variant-numeric: tabular-nums; white-space: nowrap; } .docket td small { display: block; color: var(--soft); font-size: .8125rem; }
+.docket .ours th, .docket .ours td { background: var(--wash); font-weight: 700; } .docket .ours th { padding-left: .6rem; } .docket .ours span { font-weight: 400; }
+.bars { width: 100%; height: auto; overflow: visible; font: 400 14px var(--read); fill: var(--soft); display: block; } .bars .bar { fill: #767d79; } .bars g:hover .bar { fill: var(--ink); } .bars .v { fill: var(--ink); font-weight: 700; } .bars .chance { stroke: var(--ink); stroke-width: 2; } .bars .axis { stroke: var(--ink); }
+figure { margin: 0; } figcaption { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; font: 400 .875rem/1.5 var(--read); padding-top: .8rem; } figcaption i { display: inline-block; margin-right: .5rem; } figcaption .solid { width: .8rem; height: .8rem; background: #767d79; vertical-align: -.1rem; } figcaption .line { width: 1.3rem; height: 2px; background: var(--ink); vertical-align: .25rem; }
+.docket pre { font: 400 1rem/1.5 var(--mono); background: var(--wash); padding: .8rem 1rem; margin: 0; overflow-x: auto; } .book { font: 400 .8125rem/1.6 var(--mono); } .book li { border-bottom: 1px solid var(--hair); padding: .5rem 0; max-width: none; } .book code { display: block; overflow-wrap: anywhere; color: var(--soft); font: inherit; }
+@media (max-width: 860px) { .docket header, .docket section { grid-template-columns: minmax(0, 1fr); } .docket section > *, .docket section > h2 { grid-column: 1; grid-row: auto; } }

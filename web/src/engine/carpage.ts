@@ -3,6 +3,7 @@ import { caseFile } from './casefile';
 import { embed, warm, watchStatus } from './client';
 import { esc } from './format';
 import limits from '../limits.json';
+import { watched, watch, unwatch } from './watch';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = $<HTMLFormElement>('ask'), box = $<HTMLTextAreaElement>('q'), milesBox = $<HTMLInputElement>('miles');
@@ -86,3 +87,14 @@ async function fromHash() {
 }
 addEventListener('hashchange', fromHash);
 void fromHash();
+
+const watchButton = $<HTMLButtonElement>('watch'), told = $('watching'), slug = form.dataset.slug!, now = JSON.parse(watchButton.dataset.now!) as [number, number, number];
+const paintWatch = () => { const on = slug in watched(); watchButton.textContent = on ? 'Stop watching' : 'Watch this car'; watchButton.setAttribute('aria-pressed', String(on)); };
+watchButton.hidden = false;
+if (slug in watched()) watch(slug, watchButton.dataset.name!, now);         // seen now, so only later changes count as new
+paintWatch();
+watchButton.addEventListener('click', () => {
+  if (slug in watched()) { unwatch(slug); told.textContent = 'Removed from this browser.'; }
+  else told.textContent = watch(slug, watchButton.dataset.name!, now) ? 'Kept in this browser. The home page will show new reports, recalls and bulletins.' : 'This browser does not allow sites to remember anything.';
+  paintWatch();
+});

@@ -11,6 +11,8 @@ def main():
     step.add_argument("--only", nargs="*", choices=["complaints", "recalls", "investigations", "bulletins"])
     sub.add_parser("build", help="build and test the tables with dbt")
     sub.add_parser("facts", help="write the counts the site may quote to evidence/")
+    sub.add_parser("forecast", help="freeze this week's lists in the public record and settle old ones")
+    sub.add_parser("verify", help="check that no published forecast was changed")
     sub.add_parser("check", help="run every test group at once")
     args = parser.parse_args()
     if args.command == "ingest":
@@ -25,6 +27,15 @@ def main():
     if args.command == "facts":
         from . import facts
         facts.write()
+    if args.command == "forecast":
+        import datetime as dt
+
+        from . import forecast, ledger
+        today, db = dt.date.today(), forecast.connect()
+        print("issued:", ledger.issue(today, db=db), "| settled:", ledger.settle(today, db=db))
+    if args.command in ("forecast", "verify"):
+        from . import ledger
+        print(f"{ledger.verify()} files match the ledger")
     if args.command == "check":
         from . import check
         sys.exit(check.run())

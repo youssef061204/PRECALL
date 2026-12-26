@@ -7,7 +7,7 @@ export type Case = {
 };
 export type Report = { id: string; d: string; m: number | null; c: number; s: 0 | 1; t: string };
 export type Bulletin = { id: string; doc: string | null; d: string; free: boolean; t: string };
-export type Recall = { id: string; d: string; dnd: boolean; park: boolean; t: string; fix: string | null };
+export type Recall = { id: string; d: string; dnd: boolean; park: boolean; g: string[]; t: string; fix: string | null };
 export type Investigation = { action: string; stage: string; opened: string; closed: string | null; subject: string | null };
 export type Car = {
   id: string; make: string; model: string; year: number; n: number; since: string; until: string; as_of: string;
@@ -62,7 +62,7 @@ export function answer(question: Float32Array, car: Car, limits: Limits): Answer
     reports: order.filter((i) => car.reports[i]!.c === top).slice(0, 5),
     // Bulletins tied to the case, or closer to the question than the case itself is.
     bulletins: best(bulletin, (i) => (c?.b.includes(i) ?? false) || bulletin[i]! >= Math.max(limits.weak, score - 0.06)).slice(0, 6),
-    // Recalls must be tied to the case, or match the question about as well as the case does. Sharing a word is not enough.
-    recalls: best(recall, (i) => (c?.r.includes(i) ?? false) || recall[i]! >= Math.max(limits.recall, score - 0.04)),
+    // Recalls must be tied to the case, or match the question about as well as the case does and concern the same part. Sharing a word is not enough.
+    recalls: best(recall, (i) => (c?.r.includes(i) ?? false) || (recall[i]! >= Math.max(limits.recall, score - 0.04) && car.recalls[i]!.g.some((g) => c?.groups.includes(g)))),
   };
 }

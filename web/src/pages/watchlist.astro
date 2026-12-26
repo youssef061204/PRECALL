@@ -1,0 +1,50 @@
+---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Page from '../layouts/Page.astro';
+import { PARTS, day, month, num, partIcon } from '../engine/format';
+import { spark } from '../engine/charts';
+import back from '../../../evidence/backtest.json';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const watch = JSON.parse(readFileSync(join(process.cwd(), 'public/data/watchlist.json'), 'utf8'));
+const ours = back.published_rule as 'prior_action';
+const [past, late] = Object.values(back.spans).map((s) => ({ ours: s.methods[ours].precision50, random: s.methods.random.precision50 }));
+const makes = [...new Set(watch.items.map((w: any) => w.make))].sort() as string[];
+const years = (y: number[]) => y.length > 2 && y.at(-1)! - y[0]! === y.length - 1 ? `${y[0]}–${y.at(-1)}` : y.join(', ');
+---
+<Page title="Watchlist: 50 car faults to watch | PRECALL" description="Fifty faults on cars whose sister model years have just drawn a government investigation or recall. A new list is frozen every week and scored in public." material="night" path="watchlist">
+  <header class="intro">
+    <h1>Watchlist</h1>
+    <div>
+      <p class="lead">Fifty faults where the government has just acted on the same part of the same model in other years, and owners of this year are reporting trouble too.</p>
+      <p>Most will come to nothing. In our tests on 2013–2022, {past!.ours}% of listed faults saw a new investigation or NHTSA-influenced recall within a year, against {past!.random}% for a random list. On 2023–2025 it was {late!.ours}% against {late!.random}%. <a href={`${base}/record`}>See the whole record</a>.</p>
+      <p class="when">List of {day(watch.day)}. It stays frozen until its year ends on {day(watch.ends)}.</p>
+    </div>
+  </header>
+  <form class="pick"><label>Show <select id="make"><option value="">every make</option>{makes.map((m) => <option>{m}</option>)}</select></label></form>
+  <ol class="list">
+    {watch.items.map((w: any) => <li data-make={w.make}>
+      <span class="rank">{w.rank}</span><Fragment set:html={partIcon(w.part)} />
+      <div class="what"><h2>{w.slug ? <a href={`${base}/car/${w.slug}${w.case != null ? `#case=${w.case}` : ''}`}>{w.car}</a> : w.car}</h2><p>{(PARTS[w.part]?.[0] ?? w.part)}{w.name && <>: most often <q>{w.name.toLowerCase()}</q></>}</p></div>
+      <div class="n">{w.q && <Fragment set:html={spark({ q: w.q } as any, watch.day)} />}<p><b>{num(w.recent)}</b> reports in a year, {num(w.before)} the year before</p></div>
+      <ul class="why">{w.why.map((a: any) => <li>{a.kind === 'recall' ? 'Recall' : 'Investigation'} <a href={a.kind === 'recall' ? `https://www.nhtsa.gov/recalls?nhtsaId=${a.id}` : `https://www.nhtsa.gov/?nhtsaId=${a.id}`}>{a.id}</a> on {years(a.years)} models, {month(a.date)}</li>)}</ul>
+    </li>)}
+  </ol>
+</Page>
+<style>
+  .intro { padding: clamp(1.6rem, 5vw, 4.5rem) var(--edge) 2rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.4rem clamp(2rem, 5vw, 5rem); align-items: end; }
+  h1 { font-size: clamp(3rem, 9.5vw, 8.6rem); font-stretch: 122%; font-weight: 750; line-height: .86; letter-spacing: -.045em; }
+  .intro p { max-width: 58ch; } .intro .lead { font: 400 clamp(1.2rem, 1.9vw, 1.5rem)/1.4 var(--text); margin-bottom: .9rem; } .when { margin-top: .8rem; color: var(--dim); font-size: .875rem; }
+  .pick { padding: .8rem var(--edge); border-top: 1px solid var(--seam); font-size: .9375rem; } select { background: var(--panel); border: 1px solid var(--dim); border-radius: 0; padding: .55rem .6rem; min-height: 2.75rem; margin-left: .4rem; }
+  .list { border-top: 1px solid var(--dim); margin: 0 var(--edge) 4rem; }
+  .list > li { display: grid; grid-template-columns: 2.6rem 2.2rem minmax(0, 1.5fr) minmax(12rem, 1fr) minmax(0, 1.1fr); gap: .3rem 1.4rem; padding: 1.1rem 0; border-bottom: 1px solid var(--seam); align-items: start; }
+  .rank { font: 700 1.5rem/1.1 var(--head); font-variant-numeric: tabular-nums; color: var(--dim); } .list :global(.part) { width: 2rem; height: 2rem; }
+  h2 { font-size: 1.375rem; line-height: 1.1; margin-bottom: .3rem; } h2 a { text-decoration-color: var(--dim); } .what p, .why, .n p { font-size: .9375rem; color: var(--dim); } q { color: var(--mark); } .n b { color: var(--mark); }
+  .n :global(.spark) { width: 100%; max-width: 13rem; height: 1.75rem; fill: var(--mark); display: block; margin-bottom: .3rem; } .n :global(.spark path) { stroke: var(--seam); fill: none; } .why li + li { margin-top: .25rem; } .why a { color: var(--mark); }
+  @media (max-width: 900px) { .intro { grid-template-columns: 1fr; } .list > li { grid-template-columns: 2.2rem 2rem minmax(0, 1fr); gap: .5rem .9rem; } .n, .why { grid-column: 3; } }
+</style>
+<script>
+  const make = document.getElementById('make') as HTMLSelectElement;
+  const show = () => document.querySelectorAll<HTMLElement>('.list > li').forEach((li) => { li.hidden = !!make.value && li.dataset.make !== make.value; });
+  make.addEventListener('change', show); show();
+</script>

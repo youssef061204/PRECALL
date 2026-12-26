@@ -44,3 +44,10 @@ def bulletin(name, out="fault"):
     raw = pl.col(name).fill_null("")
     value = _tidy(raw.str.replace(COVERS, " "))
     return pl.when(value.str.len_chars() >= 25).then(value).otherwise(_tidy(raw)).alias(out)
+
+
+def recall(name):
+    """The defect itself. Recalls open with a long list of vehicles, which would fill everything the encoder reads."""
+    rest = (pl.col(name).str.replace(r"(?is)^.{0,140}?\bis recalling\b.*?\bvehicles?\b[^.]*\.\s*", "")
+            .str.replace_all(r"(?i),?\s*(?:thereby |thus )?(?:increasing|increases|can increase|may increase|which increases) (?:the|a) (?:driver's )?risk of (?:a |an )?(?:vehicle )?(?:crash|injury|fire)[^.]*\.", "."))
+    return pl.when(rest.str.len_chars() >= 40).then(rest).otherwise(pl.col(name)).alias("fault")

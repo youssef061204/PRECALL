@@ -1,20 +1,21 @@
 """Walk-forward backtest. To forecast in year Y the model sees only forecasts whose year had ended before Y began.
 
-Settings were chosen on 2020-2022. 2023-2025 confirms them. Every list has 50 faults, at most one per
+Rules and settings were chosen on 2013-2022. 2023-2025 confirms them. Every list has 50 faults, at most one per
 model and part group, and every method is cut the same way."""
 import argparse
+import concurrent.futures as cf
 import json
 
 import lightgbm as lgb
 import numpy as np
 from common import EVIDENCE, WORK, pl
 
-from precall.forecast import columns
+from precall.forecast import RULE, columns, pick, rules
 
 SETTINGS = dict(objective="binary", learning_rate=0.03, num_leaves=15, min_data_in_leaf=200, feature_fraction=0.5, bagging_fraction=0.7, bagging_freq=1,
-                lambda_l2=20.0, verbosity=-1, num_threads=6, seed=0, deterministic=True, force_row_wise=True)
-ROUNDS, SEEDS = 350, 5
-SPANS = {"tune 2020-2022": (2020, 2022), "confirm 2023-2025": (2023, 2025)}
+                lambda_l2=20.0, verbosity=-1, num_threads=3, seed=0, deterministic=True, force_row_wise=True)
+ROUNDS, SEEDS = 350, 3
+SPANS = {"chosen on 2013-2022": (2013, 2022), "confirmed on 2023-2025": (2023, 2025)}
 
 
 def table(frame, names):
@@ -30,10 +31,9 @@ def predict(models, x):
     return np.mean([m.predict(x) for m in models], axis=0)
 
 
-def pick(frame, k=50):
-    """The k highest per forecast, one per model and part group."""
-    return (frame.sort(["day", "s", "vehicle_id", "g"], descending=[False, True, False, False])
-            .unique(["day", "line", "g"], keep="first", maintain_order=True).group_by("day", maintain_order=True).head(k))
+def one_year(test, x, y, ahead):
+    models = fit(x, y)
+    return test, predict(models, ahead), np.mean([m.feature_importance("gain") for m in models], axis=0)
 
 
 def interval(a, b=None, draws=4000):
@@ -67,21 +67,20 @@ def main():
     x, y, year = table(data, names), data["hit"].to_numpy(), data["year"].to_numpy()
     scored, gain = np.full(len(y), np.nan), 0
     ends = data["day"].to_numpy() + np.timedelta64(365, "D")
-    for test in range(2020, 2026):
-        past = ends < np.datetime64(f"{test}-01-01")
-        models = fit(x[past], y[past])
-        scored[year == test] = predict(models, x[year == test])
-        gain = gain + np.mean([m.feature_importance("gain") for m in models], axis=0)
-    rng = np.random.default_rng(11)
-    methods = dict(model=scored, raw_count=data["n12"].to_numpy().astype(float), growth=data["growth"].to_numpy(), surge=data["surge"].to_numpy(),
-                   severe=data["severe"].to_numpy().astype(float), prior_action=data["line_gov12"].to_numpy() + data["n12"].to_numpy() / 1e5, random=rng.random(len(y)))
+    jobs = [(test, x[(p := ends < np.datetime64(f"{test}-01-01"))], y[p], x[year == test]) for test in range(2013, 2026)]
+    with cf.ProcessPoolExecutor(3) as pool:                # the largest years first, so none is left running alone
+        for test, guess, use in pool.map(one_year, *zip(*reversed(jobs))):
+            scored[year == test] = guess
+            gain = gain + use
+    methods = dict(model=scored) | rules(data, seed=11)
     report = dict(command="uv run --group train python train/backtest.py", unit="model year x part group, 3+ distinct complaints in the past year, no government action in the past year",
-                  target="new NHTSA investigation or NHTSA-influenced recall within 365 days", spans={})
+                  target="new NHTSA investigation or NHTSA-influenced recall within 365 days", published_rule=RULE, spans={})
     for span, (a, b) in SPANS.items():
         keep = (year >= a) & (year <= b)
         lists = {m: pick(data.with_columns(s=pl.Series(s)).filter(pl.Series(keep))) for m, s in methods.items()}
         base = float(y[keep].mean())
-        rows = {m: dict(precision50=round(100 * f["hit"].mean(), 1), interval95=interval(f), actions=f.filter("hit")["action"].n_unique()) for m, f in lists.items()}
+        rows = {m: dict(precision50=round(100 * f["hit"].mean(), 1), interval95=interval(f), actions=f.filter("hit")["action"].n_unique(),
+                        by_year={str(d): round(100 * h, 1) for d, h in f.group_by("year").agg(pl.col("hit").mean()).sort("year").iter_rows()}) for m, f in lists.items()}
         simple = max((m for m in lists if m not in ("model", "random")), key=lambda m: rows[m]["precision50"])
         report["spans"][span] = dict(forecasts=int(data.filter(pl.Series(keep))["day"].n_unique()), units=int(keep.sum()), base_rate=round(100 * base, 2), methods=rows, best_simple=simple,
                                      gain_over_best_simple=dict(points=round(rows["model"]["precision50"] - rows[simple]["precision50"], 1), interval95=interval(lists["model"], lists[simple])))

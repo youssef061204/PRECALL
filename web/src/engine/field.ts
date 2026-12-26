@@ -39,7 +39,7 @@ export class Field {
   private readonly days: Uint16Array;
   private readonly texture: WebGLTexture;
   private layout!: Layout; private tall = false; private lit = 0; private frame = 0;
-  private view = { k: 1, x: 0, y: 0 };
+  private view = { k: 1, x: 0, y: 0 }; private texels = new Float32Array(0);
   private readonly raw: DataView; private readonly cases: number;
 
   constructor(private readonly canvas: HTMLCanvasElement, buffer: ArrayBuffer, private readonly side: Side, private readonly inset = 0) {
@@ -89,7 +89,7 @@ export class Field {
       const o = 12 + c * 28 + (this.tall ? 8 : 0);
       this.data.x[c] = this.raw.getFloat32(o, true); this.data.y[c] = this.raw.getFloat32(o + 4, true);
     }
-    const wide = 256, rows = Math.ceil(this.cases / wide), texels = new Float32Array(wide * rows * 4);
+    const wide = 256, rows = Math.ceil(this.cases / wide), texels = this.texels = new Float32Array(wide * rows * 4);
     for (let c = 0; c < this.cases; c++) texels.set([this.data.x[c]!, this.data.y[c]!, this.data.start[c]!, this.data.flags[c]!], c * 4);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, wide, rows, 0, gl.RGBA, gl.FLOAT, texels);
@@ -126,11 +126,35 @@ export class Field {
     this.lit = 1; step();
   }
 
+  /** Go to a day. Whether a lamp was rising then is worked out again, by the rule the pipeline uses. */
+  travel(day: number) {
+    this.now = Math.max(0, Math.min(this.last, day));
+    for (let c = 0; c < this.cases; c++) {
+      const all = this.upTo(c, this.now), half = all - this.upTo(c, this.now - 183), before = all - half - this.upTo(c, this.now - 366);
+      this.texels[c * 4 + 3] = half >= 8 && half >= 2 * Math.max(before, 1) ? 1 : 0;
+    }
+    const { gl } = this;
+    gl.bindTexture(gl.TEXTURE_2D, this.texture);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, Math.ceil(this.cases / 256), gl.RGBA, gl.FLOAT, this.texels);
+    this.draw();
+  }
+
+  /** The lamps rising fastest on the current day. */
+  risers(most: number): { index: number; half: number }[] {
+    const out: { index: number; half: number }[] = [];
+    for (let c = 0; c < this.cases; c++) if (this.texels[c * 4 + 3]) out.push({ index: c, half: this.shown(c) - this.upTo(c, this.now - 183) });
+    return out.sort((a, b) => b.half - a.half).slice(0, most);
+  }
+
+  total(): number { let n = 0; for (let c = 0; c < this.cases; c++) n += this.shown(c); return n; }
+
   /** Reports a case had by the current date (its points are sorted by day). */
-  shown(c: number): number {
+  shown(c: number): number { return this.upTo(c, this.now); }
+
+  private upTo(c: number, day: number): number {
     let low = this.data.start[c]!, high = low + this.data.count[c]!;
     const start = low;
-    while (low < high) { const mid = (low + high) >> 1; if (this.days[mid]! <= this.now) low = mid + 1; else high = mid; }
+    while (low < high) { const mid = (low + high) >> 1; if (this.days[mid]! <= day) low = mid + 1; else high = mid; }
     return low - start;
   }
 

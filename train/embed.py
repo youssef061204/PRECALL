@@ -35,15 +35,19 @@ def store(encoder, name, ids, texts):
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--weights")
+    args.add_argument("--only", nargs="*", default=["bulletins", "recalls", "complaints"])
     args = args.parse_args()
-    encoder = load(args.weights)
-    b = sql("select bulletin, summary from bulletins where length(summary) > 10 order by bulletin").with_columns(text.bulletin("summary"))
-    store(encoder, "bulletins", b.select("bulletin"), b["fault"])
-    r = sql("select campaign, concat_ws(' ', defect, consequence) as t from recalls where defect is not null order by campaign").with_columns(text.bulletin("t"))
-    store(encoder, "recalls", r.select("campaign"), r["fault"])
-    # In arrival order, which is also the order cases are formed in.
-    c = sql("select odi, text from complaints where text is not null order by received, odi").with_columns(text.fault("text")).drop("text")
-    store(encoder, "complaints", c.select("odi"), c["fault"])
+    encoder, only = load(args.weights), args.only
+    if "bulletins" in only:
+        b = sql("select bulletin, summary from bulletins where length(summary) > 10 order by bulletin").with_columns(text.bulletin("summary"))
+        store(encoder, "bulletins", b.select("bulletin"), b["fault"])
+    if "recalls" in only:
+        r = sql("select campaign, concat_ws(' ', defect, consequence) as t from recalls where defect is not null order by campaign").with_columns(text.recall("t"))
+        store(encoder, "recalls", r.select("campaign"), r["fault"])
+    if "complaints" in only:
+        # In arrival order, which is also the order cases are formed in.
+        c = sql("select odi, text from complaints where text is not null order by received, odi").with_columns(text.fault("text")).drop("text")
+        store(encoder, "complaints", c.select("odi"), c["fault"])
 
 
 if __name__ == "__main__":

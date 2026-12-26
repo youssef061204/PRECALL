@@ -3,8 +3,10 @@ import json
 import sys
 
 import numpy as np
-from backtest import SETTINGS, columns, pick, table
+from backtest import SETTINGS, columns, table
 from common import WORK, pl
+
+from precall.forecast import pick
 import lightgbm as lgb
 
 data = pl.read_parquet(WORK / "units.parquet").filter(~pl.col("active") & (pl.col("day") < pl.date(2023, 1, 1)))

@@ -2,7 +2,9 @@
 
 The join and merge levels are chosen on the Escape and the Grand Cherokee. The CR-V is held out.
 '?' marks complaints whose fault cannot be told from the text; they are grouped but not scored."""
+import concurrent.futures as cf
 import json
+import os
 
 import numpy as np
 from common import DATA, EVIDENCE, GOLD, pl, sql
@@ -35,7 +37,10 @@ def score(car, join, merge):
 
 names = list(sets)
 tune = [names[0], names[2]]
-grid = {(j, m): np.mean([score(c, j, m)[0] for c in tune]) for j in (.3, .35, .4, .45, .5) for m in (.6, .65, .7, .75, .8)}
+steps = [(j, m) for j in (.3, .35, .4, .45, .5) for m in (.6, .65, .7, .75, .8)]
+with cf.ThreadPoolExecutor(os.cpu_count() // 2) as pool:
+    got = list(pool.map(lambda a: score(*a)[0], [(c, j, m) for j, m in steps for c in tune]))
+grid = {s: (got[2 * i] + got[2 * i + 1]) / 2 for i, s in enumerate(steps)}
 join, merge = max(grid, key=grid.get)
 code = {}
 for car in names:

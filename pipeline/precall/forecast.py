@@ -114,10 +114,20 @@ def build(first=2008, last=2025, today=None):
     return pl.concat(out)
 
 
-def top(frame, score, k=50):
-    """Precision of the k highest in each forecast. Returns rows chosen."""
-    return (frame.with_columns(s=pl.Series(score)).sort(["day", "s", "vehicle_id", "g"], descending=[False, True, False, False])
-            .group_by("day", maintain_order=True).head(k))
+RULE = "prior_action"      # the best simple rule on 2013-2022; no trained model beat it, see evidence/backtest.json
 
 
-__all__ = ["build", "columns", "features", "np", "outcomes", "top"]
+def rules(frame, seed=0):
+    """Score every unit by each simple rule. The published Watchlist uses RULE; the others are its rivals."""
+    f = lambda c: frame[c].to_numpy().astype(float)                                   # noqa: E731
+    # The 2026 ESV paper's indicator as we read it: log of the count, times how far this part's share of the
+    # car's reports stands from the same part's share over all cars, in standard deviations.
+    share = frame.select(pl.col("n12").sum().over("day", "g") / pl.col("n12").sum().over("day")).to_series().to_numpy()
+    return dict(prior_action=f("line_gov12") + f("n12") / 1e5, growth=f("growth"), raw_count=f("n12"), surge=f("surge"), severe=f("severe"),
+                paper_2026=np.log(f("n12")) * (f("focus") - share) / np.sqrt(share * (1 - share)), random=np.random.default_rng(seed).random(frame.height))
+
+
+def pick(frame, k=50):
+    """The k highest per forecast, one per model and part group."""
+    return (frame.sort(["day", "s", "vehicle_id", "g"], descending=[False, True, False, False])
+            .unique(["day", "line", "g"], keep="first", maintain_order=True).group_by("day", maintain_order=True).head(k))

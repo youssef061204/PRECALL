@@ -1,0 +1,34 @@
+---
+import Page from '../layouts/Page.astro';
+import Panel from '../components/Panel.astro';
+import facts from '../../../evidence/data.json';
+import { num } from '../engine/format';
+const moments = [['2009-10-05', 'Toyota floor mats and pedals'], ['2014-02-10', 'GM ignition switches'], ['2015-05-26', 'Takata airbags'], ['2022-02-16', 'Tesla braking on its own']];
+---
+<Page title="Rewind: 26 years of car faults, one light per report | PRECALL" description="Watch every owner's report since 2000 light up in order, and see which faults were rising on any day." material="night" path="rewind">
+  <div class="stage">
+    <div class="side">
+      <h1 id="date" aria-live="off">January 2000</h1>
+      <p class="tally"><b id="count">0</b> owners' reports so far</p>
+      <div id="controls">
+        <div class="run"><button type="button" id="play">Play</button><input type="range" id="when" min="0" max="9500" step="1" value="0" aria-label="Date" /></div>
+        <p class="jump">Go to a day the government acted:</p>
+        <ul class="moments">{moments.map(([d, name]) => <li><button type="button" data-day={d}>{name}</button></li>)}</ul>
+        <h2>Rising fastest that day</h2>
+        <ol id="rising"></ol>
+      </div>
+    </div>
+    <Panel label={`${num(facts.complaints_since_2000)} owners' reports since 2000, one point of light each, lighting up in the order they arrived.`} />
+  </div>
+</Page>
+<style>
+  .stage { display: grid; grid-template-columns: minmax(20rem, 27rem) minmax(0, 1fr); min-height: calc(100svh - 4.1rem); }
+  .side { padding: 1.8rem clamp(1.2rem, 2.4vw, 2.4rem) 2rem var(--edge); border-right: 1px solid var(--seam); }
+  h1 { font-size: clamp(2.4rem, 4vw, 4rem); font-stretch: 118%; font-weight: 750; line-height: .95; letter-spacing: -.035em; min-height: 1.9em; display: flex; align-items: end; }
+  .tally { margin: .7rem 0 1.4rem; color: var(--dim); } .tally b { color: var(--mark); font-family: var(--mono); font-weight: 400; }
+  .run { display: flex; gap: 1rem; align-items: center; } #play { background: var(--mark); color: var(--night); border: 0; font-weight: 700; padding: .8rem 1.2rem; min-width: 5.6rem; min-height: 2.9rem; } #play:hover { background: #fff; } input[type=range] { flex: 1; min-width: 0; accent-color: var(--mark); height: 2.75rem; }
+  .jump { margin-top: 1.3rem; font-size: .875rem; color: var(--dim); } .moments { display: grid; margin-bottom: 1.6rem; } .moments button { background: none; border: 0; padding: .45rem 0; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  h2 { font-size: 1.25rem; padding-top: 1.2rem; border-top: 1px solid var(--seam); } #rising { min-height: 21rem; } #rising :global(li) { padding: .55rem 0; border-bottom: 1px solid var(--seam); } #rising :global(a) { text-decoration: none; display: block; } #rising :global(a:hover b) { text-decoration: underline; } #rising :global(b) { font: 650 1.0625rem/1.2 var(--head); display: block; color: var(--amber); } #rising :global(span) { font-size: .8125rem; color: var(--dim); }
+  @media (max-width: 900px) { .stage { display: flex; flex-direction: column; } .side { display: contents; } .side > * { margin-left: var(--edge); margin-right: var(--edge); } h1 { min-height: 0; order: 1; margin-top: 1.2rem; } .tally { order: 2; margin-bottom: .6rem; } .stage :global(.panel) { order: 3; height: 100vw; max-height: 62svh; } #controls { order: 4; padding: 1rem 0 2rem; } }
+</style>
+<script>import '../engine/rewind.ts';</script>

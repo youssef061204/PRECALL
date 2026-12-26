@@ -10,7 +10,7 @@ when while after before again once all any some each which who what where why ho
 said says told stated states now still get got went going go came come take took taken made make see seen like one two three car vehicle truck suv van contact
 consumer owner dealer dealership mechanic manufacturer ford toyota honda nissan chevrolet chevy gm gmc dodge jeep chrysler ram kia hyundai bmw audi volkswagen vw
 subaru mazda lexus mercedes tesla cadillac buick lincoln acura infiniti volvo pontiac saturn mercury problem issue failure incident recall nhtsa campaign number
-miles mph year years month months day days time times driving drove drive""".split())
+miles mph year years month months day days time times driving drove drive attached document online internet google forum reddit facebook website others similar known widespread new brand summary listed above informed owners owner happening confirms confirm confirmed department smd filed notified stated advised""".split())
 WORD = re.compile(r"[a-z][a-z'-]+|\d+")
 EDGE = STOP | set("cause causes caused causing seems appears started starts start began begins suddenly without completely".split())
 
@@ -34,13 +34,32 @@ def phrases(texts, least=3, most=60):
     return sorted(good, key=lambda x: (-x[1] * (1 + .25 * x[0].count(" ")), x[0]))[:most]
 
 
-def choose(options, vectors, centre, size):
-    """Closest to the case's average, with a small push towards phrases many owners used."""
-    if not options:
+WRONG = re.compile(r"\b(leak\w*|fail\w*|stall\w*|shut\w*|stuck|stick\w*|sticky|crack\w*|broke\w*|break\w*|loss|lost|los(?:es|ing)|loose\w*|noise\w*|nois\w+|grind\w*|squeal\w*|squeak\w*|"
+                   r"clunk\w*|vibrat\w*|shak\w*|shudder\w*|jerk\w*|hesitat\w*|surg\w*|explod\w*|shatter\w*|peel\w*|rust\w*|corro\w*|warp\w*|bubbl\w*|delaminat\w*|melt\w*|burn\w*|fire|smoke|smok\w*|"
+                   r"smell\w*|odor|fumes|overheat\w*|dead|dies|died|drain\w*|freez\w*|froze\w*|black|blank|flicker\w*|deploy\w*|not|won't|wont|doesn't|didn't|cannot|can't|unable|never|without|inoperable|inoperative|"
+                   r"malfunction\w*|misfir\w*|consum\w*|consumption|intrusion|contaminat\w*|dilut\w*|slip\w*|lurch\w*|roll\w*|jump\w*|lock(?:s|ed|ing)? up|stiff\w*|pull\w*|drift\w*|wander\w*|worn|wear|separat\w*|"
+                   r"detach\w*|fell|falling|fall|unexpected\w*|random\w*|phantom|false|itself|unintended|sudden\w*|unavailable|defective|faulty|bad|hard|rough|slow\w*|low|high|swollen|swell\w*|blown|blew|burst|"
+                   r"wobbl\w*|bounc\w*|sag\w*|sink\w*|spong\w*|soft|open\w*|unlatch\w*|unlock\w*|illuminat\w*|came on|comes on|stay\w* on|flash\w*|fault)\b")
+
+
+PARTS = re.compile(r"\b(parts?|repair|remedy)\b.*\b(un)?available|recall (?:notice|notification|letter|repair)|parts distribution")
+WAITING = "Waiting for recall parts"
+
+
+def choose(options, vectors, centre, size, skip=(), used=()):
+    """Closest to the case's average, leaning towards phrases many owners used and phrases that say what went wrong.
+    skip: words of the car's own name, which say nothing about the fault. used: names its larger cases already have."""
+    skip = set(skip)
+    good = [i for i, (p, _) in enumerate(options) if not skip & set(p.split())]
+    if not good:
         return None
     share = np.array([c for _, c in options]) / size
-    score = vectors @ centre + 0.05 * np.log1p(100 * share)
-    return options[int(score.argmax())][0]
+    wrong = np.array([bool(WRONG.search(p)) for p, _ in options])
+    score = vectors @ centre + 0.05 * np.log1p(100 * share) + 0.14 * wrong
+    ranked = [options[i][0] for i in sorted(good, key=lambda i: -score[i])]
+    if PARTS.search(ranked[0]):
+        return WAITING.lower()
+    return next((p for p in ranked[:12] if p not in used and not PARTS.search(p)), ranked[0])
 
 
 def tidy(phrase):

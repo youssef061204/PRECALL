@@ -1,0 +1,51 @@
+---
+import Page from '../layouts/Page.astro';
+import '../styles/docket.css';
+import { day, num } from '../engine/format';
+import facts from '../../../evidence/data.json';
+import enc from '../../../evidence/encoder.json';
+import cases from '../../../evidence/cases.json';
+import free from '../../../evidence/free_repair.json';
+import model from '../model.json';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const s = enc.systems as Record<string, number>, gain = enc['gain_over_untouched-256-centred'];
+const cars = Object.values(cases.cars) as { f1: number; nhtsa_component_f1: number }[], held = (cases.cars as any)[cases.held_out];
+const nice = (v: string) => { const [mk, md, y] = v.split('|'); return `${y} ${mk![0]}${mk!.slice(1).toLowerCase()} ${md!.split(' ').map((w) => /^(CR-V|HR-V)$/.test(w) ? w : w[0] + w.slice(1).toLowerCase()).join(' ')}`; };
+---
+<Page title="Methods: how PRECALL works and where it fails | PRECALL" description="Where the data comes from, how faults are grouped and matched, how well each step works, and what PRECALL cannot tell you." material="paper" path="methods">
+  <article class="docket">
+    <header><h1>Methods</h1><p class="lead">PRECALL compares what you type with {num(facts.complaints)} reports car owners sent to the US government, and with {num(facts.bulletins)} bulletins carmakers sent to their dealers. The comparison runs on your own device.</p></header>
+    <section><h2>The records</h2>
+      <p>Everything comes from public files at the National Highway Traffic Safety Administration (NHTSA): complaints, recalls, investigations and manufacturer communications. The newest complaint here is from {day(facts.newest_complaint)}. Phone numbers, emails, addresses, plates and full VINs are stripped from the text before anything is published. That is pattern matching, so it can miss some.</p>
+      <p>Identical complaints are counted once when we rank faults, so copy-and-paste campaigns do not look like defects.</p></section>
+    <section><h2>Matching your words to a fault</h2>
+      <p>A small language model turns each text into 256 numbers, so that texts about the same fault land close together. We trained it on complaints that share a car, using a larger model as teacher. It is a {(model.bytes / 2 ** 20).toFixed(0)} MB download.</p>
+      <div class="scroll"><table><thead><tr><th scope="col">Ranking 20 reports for each of {enc.questions} owners' questions</th><th scope="col">Score out of 100</th></tr></thead><tbody>
+        <tr class="ours"><th scope="row">Our model <span>(256 numbers, as published)</span></th><td>{s['encoder-256-centred']}</td></tr>
+        <tr><th scope="row">The larger teacher model</th><td>{s.teacher}</td></tr>
+        <tr><th scope="row">The same small model before our training</th><td>{s['untouched-256-centred']}</td></tr>
+        <tr><th scope="row">Keyword search</th><td>{s.bm25}</td></tr>
+        <tr><th scope="row">Random order</th><td>{s.random}</td></tr></tbody></table></div>
+      <p class="note">The score is nDCG@10. Training added {gain.mean} points (95% interval {gain.interval95.join(' to ')}). We had aimed for 5, so this target was missed. The labels were made by an AI model that could not see which system proposed which text. A person has not yet checked them.</p></section>
+    <section><h2>Grouping reports into faults</h2>
+      <p>Reports on all years of a model are read in the order they arrived. Each joins the most similar group, or starts a new one. The group's name is a phrase its own owners used.</p>
+      <div class="scroll"><table><thead><tr><th scope="col">Agreement with {cases.scored} hand-sorted reports</th><th scope="col">Our groups</th><th scope="col">NHTSA's part codes</th></tr></thead><tbody>
+        {Object.entries(cases.cars).map(([v, r]: any) => <tr><th scope="row">{nice(v)}{v === cases.held_out && <span> (kept aside for testing)</span>}</th><td>{r.f1}</td><td>{r.nhtsa_component_f1}</td></tr>)}</tbody></table></div>
+      <p class="note">B-cubed F1, out of 100. We had aimed for 80{held.f1 >= 80 ? ', and reached it on the car kept aside' : cars.some((c) => c.f1 >= 80) ? ', and reached it on some cars but not the one kept aside' : ' and did not reach it'}. Groups are useful for finding similar reports, but their edges are rough and the counts are approximate.</p></section>
+    <section><h2>Finding free repairs</h2>
+      <p>Carmakers often pay for a repair without a recall. We flag bulletins that announce one, from their wording and Ford's program numbers. In a sample of {free.labelled} recent flagged bulletins, {free.right} were right. A program can be limited by VIN, date or mileage, so always ask the dealer.</p>
+      <p>To find other cars with the same fault, we look at which cars are named together in narrow bulletins, a sign that they share parts.</p></section>
+    <section><h2>Choosing the Watchlist</h2>
+      <p>We trained a forecasting model and it lost to a simple rule, so we publish the rule. The <a href={`${base}/record`}>Record</a> has every result, including the failures.</p></section>
+    <section><h2>What it cannot tell you</h2>
+      <ul class="plain">
+        <li>Whether your car has a defect. Reports are written by owners and nobody has verified them.</li>
+        <li>Whether your car is safe to drive. If a warning worries you, stop and have it looked at.</li>
+        <li>How common a fault is per car sold. Popular cars collect more reports, and we do not have sales figures.</li>
+        <li>Anything about cars sold only outside the United States.</li>
+        <li>Whether a recall applies to your exact car. Only <a href="https://www.nhtsa.gov/recalls">a VIN check with NHTSA</a> can.</li>
+      </ul></section>
+    <section><h2>Your privacy</h2>
+      <p>What you type is matched on your device and never sent to us. There are no accounts, cookies or trackers. Cars you watch are kept in your browser. If you enter a VIN, it goes to NHTSA's decoder and nowhere else.</p></section>
+  </article>
+</Page>

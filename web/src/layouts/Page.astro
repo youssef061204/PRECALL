@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import facts from '../../../evidence/data.json';
+import { day } from '../engine/format';
 interface Props { title: string; description: string; material: 'night' | 'paper'; path: string; noindex?: boolean }
 const { title, description, material, path, noindex } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -14,6 +16,7 @@ const canonical = new URL(`${base}/${path}`, Astro.site);
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/atom+xml" title="PRECALL Watchlist" href={`${base}/feed.xml`} />
     <link rel="icon" href={`${base}/icon.svg`} type="image/svg+xml" />
     <meta name="theme-color" content={material === 'night' ? '#0c0e0e' : '#ffffff'} />
     <meta property="og:title" content={title} />
@@ -33,10 +36,13 @@ const canonical = new URL(`${base}/${path}`, Astro.site);
         {links.map(([to, name]) => <a href={`${base}/${to}`} aria-current={path === to ? 'page' : undefined}>{name}</a>)}
       </nav>
     </header>
+    <p class="stale" id="stale" data-newest={facts.newest_complaint} role="note" hidden>These records stop at {day(facts.newest_complaint)}. The daily update has not run, so newer reports and recalls are missing.</p>
+    <script is:inline>(function () { var s = document.getElementById('stale'); if (Date.now() - Date.parse(s.dataset.newest) > 10 * 864e5) s.hidden = false; })();</script>
     <main id="main"><slot /></main>
     <footer class="foot">
       <p>Built from public reports to the US National Highway Traffic Safety Administration (NHTSA). Not affiliated with NHTSA or any carmaker.</p>
       <p>Owners' reports are not proof of a defect. For open recalls on your exact car, <a href="https://www.nhtsa.gov/recalls">check your VIN with NHTSA</a>.</p>
+      <p><a href={`${base}/cars`}>Every car</a> · <a href={`${base}/feed.xml`}>Watchlist feed</a> · <a href="https://github.com/youssef061204/PRECALL">Source code</a></p>
     </footer>
   </body>
 </html>

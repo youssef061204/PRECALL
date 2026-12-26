@@ -1,0 +1,22 @@
+---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Page from '../layouts/Page.astro';
+import '../styles/docket.css';
+import { num } from '../engine/format';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const cars = JSON.parse(readFileSync(join(process.cwd(), 'public/data/cars.json'), 'utf8')) as Record<string, Record<string, Record<string, number>>>;
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const makes = Object.entries(cars).map(([make, models]) => ({ make, models: Object.entries(models).map(([model, years]) => ({ model, years: Object.entries(years).filter(([, n]) => n > 0) })).filter((m) => m.years.length) })).filter((m) => m.models.length);
+const total = makes.reduce((n, m) => n + m.models.reduce((k, x) => k + x.years.length, 0), 0);
+---
+<Page title="Every car with a page | PRECALL" description={`${num(total)} cars with 20 or more owners' reports to NHTSA, by make, model and year.`} material="paper" path="cars">
+  <article class="docket">
+    <header><h1>Every car</h1><p class="lead">{num(total)} cars have at least 20 owners' reports and a page of their own.</p></header>
+    {makes.map((m) => <section><h2>{m.make}</h2><ul class="models">{m.models.map((x) => <li><b>{x.model}</b> {x.years.map(([y]) => <a href={`${base}/car/${slug(`${y} ${m.make} ${x.model}`)}`}>{y}</a>)}</li>)}</ul></section>)}
+  </article>
+</Page>
+<style>
+  .models { display: grid; gap: .5rem; font: 400 .9375rem/1.9 var(--read); } .models li { max-width: none; } .models b { margin-right: .6rem; } .models a { display: inline-block; padding: 0 .35rem; }
+  section { content-visibility: auto; contain-intrinsic-size: auto 400px; }
+</style>

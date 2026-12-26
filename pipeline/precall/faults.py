@@ -19,7 +19,7 @@ VECTORS, CASES = DATA / "vectors", DATA / "cases"
 SITE = ROOT / "web" / "public" / "data"
 PAGE = 20                 # complaints a car needs for a page of its own
 OLDEST = 1995
-JOIN, MERGE = 0.42, 0.72  # chosen on hand-labelled complaints, see evidence/cases.json
+JOIN, MERGE = 0.35, 0.65  # chosen on hand-labelled complaints, see evidence/cases.json
 
 
 def centred(vectors, mean):
@@ -56,6 +56,16 @@ def assign():
     return frame
 
 
+def _own_words(line):
+    """Every way owners write the car's name: cr-v, crv, model 3."""
+    words = names.WORD.findall(line.lower())
+    return [*words, *(w.replace("-", "") for w in words), "".join(words[-2:])]
+
+
+def _phrases(texts):
+    return names.phrases(texts, least=2 if len(texts) < 12 else 3, most=120)
+
+
 def summarise(encode, least=4):
     """Name, size and average of every case. encode(texts) gives unit vectors for short phrases."""
     label = pl.read_parquet(CASES / "label.parquet")
@@ -72,19 +82,22 @@ def summarise(encode, least=4):
     pick = members.group_by("k", maintain_order=True).agg(pl.col("row").sample(fraction=1, shuffle=True, seed=1).head(400)).explode("row")
     words = sql("select odi, text from complaints").with_columns(text.fault("text")).select("odi", "fault")
     pick = pick.join(ids, on="row").join(words, on="odi").sort("k", "row")
-    options, start = [], []
-    for _, g in pick.group_by("k", maintain_order=True):
-        start.append(len(options))
-        options += names.phrases(g["fault"].to_list(), least=2 if g.height < 12 else 3, most=40)
-    start.append(len(options))
+    texts = [g["fault"].to_list() for _, g in pick.group_by("k", maintain_order=True)]
+    with cf.ProcessPoolExecutor(6) as pool:
+        found = list(pool.map(_phrases, texts, chunksize=200))
+    start = np.cumsum([0] + [len(f) for f in found])
+    options = [p for f in found for p in f]
     unique = sorted({p for p, _ in options})
     print(f"{big.height:,} cases, {len(unique):,} phrases", flush=True)
     vector, where = centred(encode(unique), mean), {p: i for i, p in enumerate(unique)}
-    named = []
-    for i in range(big.height):
-        mine = options[start[i]:start[i + 1]]
-        name = names.choose(mine, vector[[where[p] for p, _ in mine]], centre[i], min(400, big["n"][i])) if mine else None
-        named.append(names.tidy(name) if name else None)
+    named, used = [None] * big.height, {}
+    for i in np.argsort(-big["n"].to_numpy(), kind="stable"):                    # larger cases pick their names first
+        mine, line = options[start[i]:start[i + 1]], big["line"][int(i)]
+        if mine:
+            name = names.choose(mine, vector[[where[p] for p, _ in mine]], centre[i], min(400, big["n"][int(i)]), _own_words(line), used.setdefault(line, set()))
+            if name:
+                used[line].add(name)
+                named[i] = names.tidy(name)
     big = big.with_columns(name=pl.Series(named, dtype=pl.String))
     big.write_parquet(CASES / "cases.parquet")
     np.save(CASES / "centre.npy", centre.astype(np.float16))
@@ -116,7 +129,7 @@ def write_site(today=None, only=None):
     every = complaints().join(label, on=["line", "row"]).filter(pl.col("vehicle_id").str.split("|").list.last().cast(pl.Int32) >= OLDEST)
     count = every.group_by("vehicle_id").agg(pl.len().alias("n"))
     pages = count.filter(pl.col("n") >= PAGE)["vehicle_id"].sort().to_list()
-    has_page, listed = set(pages), {}
+    has_page, listed, latest = set(pages), {}, {}
     for vehicle, n in count.sort("vehicle_id").iter_rows():
         make, model, year = vehicle.split("|")
         listed.setdefault(publish.title_case(make), {}).setdefault(publish.title_case(model), {})[year] = n if n >= PAGE else -n
@@ -165,8 +178,10 @@ def write_site(today=None, only=None):
                 raise ValueError(f"{vehicle} and {slugs[name]} would share a page")
             slugs[name] = vehicle
             sizes.append(len(data))
+            latest[name] = [built["n"], len(built["recalls"]), len(built["bulletins"])]
             (out / f"{name}.json").write_bytes(data)
         print(f"{make}: {len(mine)} cars", flush=True)
+    (SITE / "latest.json").write_bytes(publish.dump(dict(day=str(today), cars=latest)))
     print(f"{len(sizes):,} cars, {sum(sizes) / 2**20:,.0f} MB, largest {max(sizes) / 2**20:.1f} MB")
 
 
