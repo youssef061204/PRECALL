@@ -55,7 +55,7 @@ uv run precall ingest                                       # download and check
 uv run precall build                                        # build and test the tables
 uv run --group train python train/embed.py --weights encoder   # once; about 15 minutes on a laptop GPU
 uv run precall site                                         # cases, names, forecast, site files
-cd web && npm ci && npm run build && node tests/serve.mjs   # http://localhost:4321
+cd web && pnpm install --frozen-lockfile && pnpm build && node tests/serve.mjs   # http://localhost:4321
 ```
 
 `uv run precall check` runs the tests. `uv run precall verify` checks that no published forecast was changed. The trained weights are in the repository's `state` release.
