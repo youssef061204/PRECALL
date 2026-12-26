@@ -16,3 +16,7 @@ test-results/
 .wrangler/
 shots/
 web/public/data/
+
+# Working notes, kept on this computer
+/MASTER_PROMPT.md
+/STATE.md
