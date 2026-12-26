@@ -8,13 +8,20 @@ import polars as pl
 HOLE = "[removed]"
 PATTERNS = [
     r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+",
+    r"(?i)[A-Z0-9._%+-]+\s?@\s?[A-Z0-9-]+(?:\s?\.\s?[A-Z0-9-]+)*?\s?\.\s?(?:com|net|org|edu|gov|us|ca)\b",      # spaced out
+    r"(?i)[A-Z0-9._%+-]+\s(?:at|\(at\))\s(?:gmail|hotmail)\b(?:\s?(?:\.|dot)\s?com\b)?",
     r"(?i)\b[A-HJ-NPR-Z0-9]{12}[0-9]{5}\b",                                 # full VIN
     r"(?:\+?1[-. ]?)?(?:\(\d{3}\)\s?|\d{3}[-. ]{1,2})\d{3}[-. ]{1,2}\d{4}",       # phone, even glued to a word
+    r"\(?\b\d{3}\s?[)/.-]{1,3}\s?\d{3}\s?[-./ ]{1,3}\s?\d{4}\b",                    # 555/555-0199, (555)-555-0199
+    r"(?i)\b(?:tel|phone|cell|fax|call me)(?: number| no\.?| at)?[^A-Za-z0-9]{0,4}(?:\d{10}|\d{3}[- ]\d{4})\b",
+    r"\b(?i:vin)\b[^A-Za-z0-9]{0,4}(?:[A-HJ-NPR-Z0-9][ -]{0,2}){12}(?:\d[ -]?){4}\d\b",   # VIN written in groups
     r"\b\d{3}-\d{2}-\d{4}\b",
     r"(?i)\b(?:license\s+)?plate(?:\s+(?:number|no\.?|#))?\s*(?:is|was|:|#)\s*[A-Z0-9][A-Z0-9 -]{2,8}\b",
     r"(?i)\bmy name is\s+[a-z'-]+(?:\s+[a-z'-]+)?",
     r"\b(?:Mr|Mrs|Ms|MR|MRS|MS)\.?\s+[A-Z][A-Za-z'-]+",
     r"\b\d{1,5}\s+(?:[A-Z][A-Za-z]+\s+){1,3}(?:Street|St|Avenue|Ave|Drive|Dr|Lane|Ln|Boulevard|Blvd|Court|Ct)\b\.?",
+    # Dealer addresses are left alone; this is for people saying where they live.
+    r"(?i)\b(?:(?:i|we) live|reside|my (?:home )?address)\b[^.\d]{0,20}\d{1,5}\s+(?:[a-z]+\s+){1,3}(?:street|st|avenue|ave|drive|dr|lane|ln|boulevard|blvd|court|ct|road|rd|way|circle|place)\b",
 ]
 
 

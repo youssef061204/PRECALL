@@ -149,7 +149,15 @@ def test_lost_rows_stop_the_run_and_keep_the_last_good_manifest(world):
     ("VIN 1FMCU0GD5HUA00001 stalls", "stalls", "1FMCU0GD5HUA00001"),
     ("My name is Jane Doe and it stalls", "it stalls", "Jane"),
     ("spoke with Mr. Smith there", "spoke with", "Smith"),
-    ("I live at 12 Oak Ridge Street now", "I live at", "Oak"),
+    ("I live at 12 Oak Ridge Street now", "now", "Oak"),
+    ("WE LIVE AT 12 OAK RIDGE RD NOW", "NOW", "OAK"),
+    ("WRITE JANE.DOE @EXAMPLE.NET NOW", "NOW", "DOE"),
+    ("write jane.doe @ example . com now", "now", "doe"),
+    ("write janedoe at gmail dot com now", "now", "janedoe"),
+    ("DEALER PHONE# 613/555-0199 REFUSED", "REFUSED", "0199"),
+    ("DEALER (613)-555-0199 REFUSED", "REFUSED", "0199"),
+    ("DEALER TEL#6135550199 REFUSED", "REFUSED", "0199"),
+    ("MY VIN 1FM-CU0GD5H-UA00001 STALLS", "STALLS", "00001"),
 ])
 def test_scrub_removes_personal_details(raw, kept, gone):
     clean = scrub.text(raw)
@@ -159,6 +167,8 @@ def test_scrub_removes_personal_details(raw, kept, gone):
 @pytest.mark.parametrize("raw", [
     "At 80,000 miles the 1.5L EcoBoost lost coolant, repair was $4,500",
     "Recall 22V-413000 and TSB 22-2229 did not help", "Failed 3 times in 2021 2022 2023",
+    "JOLTS @ 25 MPH, THEN @ 2000 RPM", "CASE NUMBER 1709181574 AND VIN RANGE A036519-A260405",
+    "TOWED TO CONCORD KIA (2199 MERIDIAN PARK BLVD, CONCORD, CA 94520)", "failed on 5/6/24 at 130/80-17 pressure",
 ])
 def test_scrub_leaves_useful_detail(raw):
     assert scrub.text(raw) == raw
