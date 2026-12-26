@@ -49,7 +49,8 @@ def _append(name, ids, rows):
     part = VECTORS / f"{name}.part.npy"
     new = np.lib.format.open_memmap(part, "w+", np.float16, (known.height + len(rows), 256))
     for at in range(0, known.height, 100000):
-        new[at:at + 100000][:] = old[at:min(at + 100000, known.height)]
+        end = min(at + 100000, known.height)
+        new[at:end] = old[at:end]
     new[known.height:] = rows
     new.flush()
     del new, old
