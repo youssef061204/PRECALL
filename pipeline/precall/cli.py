@@ -1,8 +1,11 @@
 import argparse
+import multiprocessing
 import sys
 
 
 def main():
+    # Linux would copy this process, and a copy made while Polars' threads are busy waits for them forever.
+    multiprocessing.set_start_method("spawn", force=True)
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(prog="precall")
