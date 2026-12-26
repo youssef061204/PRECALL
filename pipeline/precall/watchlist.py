@@ -29,14 +29,14 @@ def _case(path, part, today):
 def write():
     newest = max((ledger.LOG / "forecasts").glob("*.json"))
     value, today = json.loads(newest.read_bytes()), dt.date.fromisoformat(newest.stem)
-    acts = sql(f"""select action, min(date) as date, split_part(vehicle_id, '|', 1) || '|' || split_part(vehicle_id, '|', 2) as line, component_group as part, any_value(kind) as kind,
+    acts = sql(f"""select action, min(date) as date, split_part(vehicle_id, '|', 1) || '|' || split_part(vehicle_id, '|', 2) as line, component_group as part, min(kind) as kind,
                    list(distinct split_part(vehicle_id, '|', 3)::int order by split_part(vehicle_id, '|', 3)::int) as years
                    from actions where government and date <= '{today}' and date > date '{today}' - 365 group by all""")
     items = []
     for r in value["lists"][value["ours"]]:
         make, model, year = r["vehicle"].split("|")
         name = slug(r["vehicle"])
-        near = acts.filter((pl.col("line") == f"{make}|{model}") & (pl.col("part") == r["part"])).sort("date", descending=True)
+        near = acts.filter((pl.col("line") == f"{make}|{model}") & (pl.col("part") == r["part"])).sort(["date", "action"], descending=True)
         found = _case(SITE / "car" / f"{name}.gz", r["part"], today)
         items.append(dict(rank=r["rank"], car=f"{year} {title_case(make)} {title_case(model)}", make=title_case(make), part=r["part"], recent=r["reports_12_months"], before=r["reports_year_before"],
                           slug=name if (SITE / "car" / f"{name}.gz").exists() else None, **(found or {}),

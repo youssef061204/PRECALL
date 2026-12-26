@@ -863,9 +863,11 @@ dependencies = [
     { name = "dbt-duckdb" },
     { name = "duckdb" },
     { name = "numpy" },
+    { name = "onnxruntime" },
     { name = "polars" },
     { name = "pyarrow" },
     { name = "scipy" },
+    { name = "tokenizers" },
 ]
 
 [package.dev-dependencies]
@@ -877,7 +879,6 @@ dev = [
 train = [
     { name = "lightgbm" },
     { name = "onnx" },
-    { name = "onnxruntime" },
     { name = "onnxscript" },
     { name = "scikit-learn" },
     { name = "sentence-transformers" },
@@ -892,9 +893,11 @@ requires-dist = [
     { name = "dbt-duckdb", specifier = ">=1.12.0" },
     { name = "duckdb", specifier = ">=1.2" },
     { name = "numpy", specifier = ">=2" },
+    { name = "onnxruntime", specifier = ">=1.20" },
     { name = "polars", specifier = ">=1.20" },
     { name = "pyarrow", specifier = ">=18" },
     { name = "scipy", specifier = ">=1.18.1" },
+    { name = "tokenizers", specifier = ">=0.21" },
 ]
 
 [package.metadata.requires-dev]
@@ -906,7 +909,6 @@ dev = [
 train = [
     { name = "lightgbm", specifier = ">=4.5" },
     { name = "onnx", specifier = ">=1.17" },
-    { name = "onnxruntime", specifier = ">=1.20" },
     { name = "onnxscript" },
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "sentence-transformers", specifier = ">=4,<6" },

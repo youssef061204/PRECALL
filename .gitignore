@@ -16,5 +16,3 @@ test-results/
 .wrangler/
 shots/
 web/public/data/
-web/public/model/
-web/tests/parity.json

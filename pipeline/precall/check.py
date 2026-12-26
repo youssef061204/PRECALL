@@ -1,5 +1,6 @@
 """Run every group of tests at the same time and report each one."""
 import concurrent.futures as cf
+import shutil
 import subprocess
 import sys
 import time
@@ -11,6 +12,10 @@ def groups():
     found = {"pipeline": [sys.executable, "-m", "pytest", "-q"]}
     if (DATA / "clean").exists():
         found["tables"] = [sys.executable, "-m", "precall.cli", "build"]
+    npm, npx = shutil.which("npm"), shutil.which("npx")
+    if npm and npx and (ROOT / "web/node_modules").exists():
+        found["web"] = [npm, "--prefix", "web", "test"]
+        found["pages"] = [npx, "--prefix", "web", "astro", "check", "--root", "web"]
     return found
 
 

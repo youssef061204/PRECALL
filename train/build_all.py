@@ -1,4 +1,4 @@
-"""Everything after the encoder: cases, names, car files, lamp field."""
+"""Everything after the encoder, with the GPU for the naming step. `precall site` does the same on a CPU."""
 import argparse
 
 from embed import load

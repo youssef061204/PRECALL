@@ -237,7 +237,7 @@ def write_field(today=None, least=12):
         once = g.unique("odi", keep="first", maintain_order=True)
         if once.height < least:
             continue
-        parts = once["groups"].explode().value_counts(sort=True)
+        parts = once["groups"].explode().value_counts().sort(["count", "groups"], descending=[True, False])
         main = next((p for p, _ in parts.iter_rows() if p != "other"), "other") if parts["count"][0] else "other"
         dates = once["received"].to_list()
         car = g["vehicle_id"].value_counts(sort=True).sort(["count", "vehicle_id"], descending=[True, False])["vehicle_id"][0]

@@ -29,6 +29,17 @@ class Small(torch.nn.Module):
         return unit(unit(self.encoder(input_ids, attention_mask)[:, :DIM], dim=-1) - self.mean, dim=-1)
 
 
+class Raw(torch.nn.Module):
+    """The same encoder before the average is taken away, for the daily job that adds new records."""
+
+    def __init__(self, encoder):
+        super().__init__()
+        self.encoder = encoder
+
+    def forward(self, input_ids, attention_mask):
+        return torch.nn.functional.normalize(self.encoder(input_ids, attention_mask)[:, :DIM], dim=-1)
+
+
 def shrink(source, target):
     """Store large weights as 8-bit integers, one scale per row, and widen them again on loading.
 
@@ -75,6 +86,12 @@ def main():
     torch.onnx.export(Small(encoder).eval(), (sample["input_ids"], sample["attention_mask"]), full,
                       input_names=["input_ids", "attention_mask"], output_names=["vector"], opset_version=17, dynamo=False,
                       dynamic_axes={k: {0: "batch", 1: "length"} for k in ("input_ids", "attention_mask")} | {"vector": {0: "batch"}})
+    daily = DATA / "model"
+    daily.mkdir(exist_ok=True)
+    torch.onnx.export(Raw(encoder).eval(), (sample["input_ids"], sample["attention_mask"]), daily / "encoder.onnx",
+                      input_names=["input_ids", "attention_mask"], output_names=["vector"], opset_version=17, dynamo=False,
+                      dynamic_axes={k: {0: "batch", 1: "length"} for k in ("input_ids", "attention_mask")} | {"vector": {0: "batch"}})
+    encoder.tokenizer.backend_tokenizer.save(str(daily / "tokenizer.json"))
     small = WORK / "small.onnx"
     shrink(full, small)
     texts = [QUERY + t[:200] for t in sql("select text from complaints order by hash(odi || 'export') limit 300").with_columns(text.fault("text"))["fault"]]

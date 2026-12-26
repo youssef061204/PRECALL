@@ -13,6 +13,8 @@ const canonical = new URL(`${base}/${path}`, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The browser itself refuses to send anything anywhere but this site and NHTSA's VIN decoder. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://vpic.nhtsa.dot.gov; img-src 'self' data: blob:; font-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />

@@ -105,7 +105,7 @@ def car(vehicle_id, complaints, bulletins, recalls, actions, names, siblings, to
         centre /= np.linalg.norm(centre)
         near = at[np.argsort(-(v[at] @ centre), kind="stable")]
         sample += near[:PER_CASE].tolist()
-        groups = rows["groups"].explode().value_counts(sort=True)
+        groups = rows["groups"].explode().value_counts().sort(["count", "groups"], descending=[True, False])
         main = [g for g, n in groups.iter_rows() if n >= .15 * len(at) and g != "other"][:3]
         fits = lambda gs: not main or bool(set(gs) & set(main))      # noqa: E731
         b = [i for i in np.argsort(-(bv @ centre)) if (bv[i] @ centre) >= LINK][:12] if len(bv) else []

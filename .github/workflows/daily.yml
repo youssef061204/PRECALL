@@ -1,34 +1,73 @@
-name: Daily data
+name: Daily
+# Fetches the day's records, rebuilds the site and publishes it. A failed step leaves yesterday's site up;
+# the page itself says so once its records are ten days old.
 on:
   schedule:
-    # GitHub can delay or drop a scheduled run, so try three times a day. Unchanged files are skipped.
-    - cron: '23 8,13,19 * * *'
+    # GitHub can delay or drop a scheduled run, so there are two chances a day.
+    - cron: '23 9,17 * * *'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: write        # the weekly forecast is committed, and state is kept in a release
+  pages: write
+  id-token: write
+  attestations: write
 concurrency:
   group: precall-data
   cancel-in-progress: false
 jobs:
-  refresh:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      GH_TOKEN: ${{ github.token }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: uv sync --locked
-      - name: Restore what earlier runs learned
+      - name: Restore vectors, model and first-seen dates
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          mkdir -p data/state
-          if gh release view state >/dev/null 2>&1; then
-            gh release download state --dir data/state --clobber
-          fi
+          mkdir -p data/state data/vectors data/model
+          gh release download state --dir data/in --clobber
+          mv data/in/first_seen.parquet data/in/manifest.json data/state/
+          mv data/in/encoder.onnx data/in/tokenizer.json data/model/
+          mv data/in/* data/vectors/
       - run: uv run precall ingest
       - run: uv run precall build
       - run: uv run precall facts
-      - name: Keep the state for the next run
+      - run: uv run precall verify
+      - run: uv run precall site
+      - name: Publish the weekly forecast
+        id: record
         run: |
-          gh release view state >/dev/null 2>&1 || gh release create state --title "Pipeline state" --notes "First-seen dates and file hashes. Written by the daily job."
-          gh release upload state data/state/first_seen.parquet data/state/manifest.json --clobber
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add record evidence/data.json
+          if git diff --cached --quiet -- record; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+          git diff --cached --quiet || { git commit -m "Records to $(date -u +%F)"; git pull --rebase; git push; }
+      - uses: actions/attest-build-provenance@v2
+        if: steps.record.outputs.new == 'true'
+        with: { subject-path: 'record/ledger.jsonl' }
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: npm ci && npm test && npm run build
+        working-directory: web
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
+      - name: Stop if the site has outgrown its free host
+        run: |
+          test "$(find web/dist -type f | wc -l)" -lt 18000
+          test "$(du -sm web/dist | cut -f1)" -lt 950
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web/dist }
+      - name: Keep the state for the next run
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload state data/state/first_seen.parquet data/state/manifest.json data/vectors/*.npy data/vectors/*.parquet --clobber
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.out.outputs.page_url }}' }
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: out
