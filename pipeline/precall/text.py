@@ -15,6 +15,11 @@ BOILERPLATE = [
     r"(?i)the cause of the failure (?:was|had) not[^.]*(?:\.|$)",
     r"(?i)(?:the )?manufacturer (?:provided|offered) no[^.]*(?:\.|$)",
     r"(?i)a case (?:number )?was (?:filed|opened)[^.]*(?:\.|$)",
+    r"(?i)(?:the |my )?(?:contact|consumer|caller|contact's [a-z]+) (?:owns|owned|leases|leased|rented) an? [^.]{0,80}\.",
+    r"(?i)(?:please )?(?:see|refer to|view) (?:the )?attached[^.]*(?:\.|$)|attached documents?[^.]*(?:\.|$)",
+    r"(?i)(?:is |are )?(?:the )?(?:vehicle|component|part|it)s? (?:is |are )?available for inspection(?: upon request)?|yes,? (?:it|they) (?:is|are) available",
+    r"(?i)consumer (?:writes|wrote) in regards? to|consumer stated|\*?(?:the )?consumer also",
+    r"(?i)\b(?:19|20)\d\d (?:ford|toyota|honda|nissan|chevrolet|chevy|gmc|dodge|jeep|chrysler|ram|kia|hyundai|bmw|audi|volkswagen|subaru|mazda|lexus|tesla|cadillac|buick|lincoln|acura|infiniti|volvo|pontiac|saturn|mercury)(?: [a-z0-9-]+)?",
     r"(?i)updated? \d\d/\d\d/\d\d[^.]*|\*[a-z]{2}\b|\[removed\]|information redacted pursuant to[^.]*(?:\.|$)",
 ]
 # A bulletin opens with a list of every model it covers, which says nothing about the fault.

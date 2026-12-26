@@ -1,0 +1,42 @@
+---
+import '../styles/global.css';
+interface Props { title: string; description: string; material: 'night' | 'paper'; path: string; noindex?: boolean }
+const { title, description, material, path, noindex } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const links = [['watchlist', 'Watchlist'], ['record', 'Record'], ['rewind', 'Rewind'], ['methods', 'Methods']];
+const canonical = new URL(`${base}/${path}`, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={`${base}/icon.svg`} type="image/svg+xml" />
+    <meta name="theme-color" content={material === 'night' ? '#0c0e0e' : '#ffffff'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(`${base}/share.png`, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <slot name="head" />
+  </head>
+  <body class={material} data-base={`${base}/`}>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <a class="word" href={`${base}/`}>PRECALL</a>
+      <nav aria-label="Main">
+        {links.map(([to, name]) => <a href={`${base}/${to}`} aria-current={path === to ? 'page' : undefined}>{name}</a>)}
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="foot">
+      <p>Built from public reports to the US National Highway Traffic Safety Administration (NHTSA). Not affiliated with NHTSA or any carmaker.</p>
+      <p>Owners' reports are not proof of a defect. For open recalls on your exact car, <a href="https://www.nhtsa.gov/recalls">check your VIN with NHTSA</a>.</p>
+    </footer>
+  </body>
+</html>

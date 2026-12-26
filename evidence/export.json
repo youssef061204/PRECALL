@@ -1,0 +1,12 @@
+{
+ "command": "uv run --group train python train/export.py --weights encoder",
+ "version": "0f9536232a",
+ "weights": null,
+ "dim": 256,
+ "megabytes": 22.28,
+ "onnx_vs_pytorch_min_cosine": 1.0,
+ "int8_vs_float_cosine": {
+  "mean": 0.9906,
+  "min": 0.9831
+ }
+}

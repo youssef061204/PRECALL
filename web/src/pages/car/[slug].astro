@@ -1,0 +1,56 @@
+---
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Page from '../../layouts/Page.astro';
+import '../../styles/car.css';
+import type { Car } from '../../engine/match';
+import { calm, list, month, num, owners, partIcon, state } from '../../engine/format';
+import { spark } from '../../engine/charts';
+
+export function getStaticPaths() {
+  return readdirSync(join(process.cwd(), 'public/data/car')).filter((f) => f.endsWith('.json')).map((f) => ({ params: { slug: f.slice(0, -5) } }));
+}
+const { slug } = Astro.params;
+const car: Car = JSON.parse(readFileSync(join(process.cwd(), 'public/data/car', `${slug}.json`), 'utf8'));
+const name = `${car.year} ${car.make} ${car.model}`;
+const danger = car.recalls.filter((r) => r.dnd || r.park);
+const main = car.cases.slice(0, 3).map((c) => c.name.toLowerCase());
+const description = `${num(car.n)} owners' reports to NHTSA on the ${name}${main.length ? `, including ${list(main)}` : ''}. See if yours is a known fault and whether a free repair exists.`;
+const crumbs = { '@context': 'https://schema.org', '@type': 'WebPage', name: `${name} problems, recalls and dealer bulletins`, description, about: { '@type': 'Car', name, vehicleModelDate: String(car.year), brand: car.make, model: car.model } };
+---
+<Page title={`${name} problems, recalls and dealer bulletins | PRECALL`} description={description} material="paper" path={`car/${slug}`}>
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(crumbs).replace(/</g, '\\u003c')} />
+  <div class="top">
+    <h1>{car.year} {car.make} <br />{car.model}</h1>
+    <p class="counts"><span><b>{num(car.n)}</b> owners' reports, {month(car.since)} to {month(car.until)}</span><span><b>{car.recalls.length}</b> {car.recalls.length === 1 ? 'recall' : 'recalls'}</span><span><b>{num(car.bulletins.length)}</b> bulletins to dealers</span></p>
+  </div>
+  {danger.length > 0 && <aside class="alarm" aria-label="Safety warning">
+    {danger.map((r) => <p><Fragment set:html={state('stop', `NHTSA: ${[r.dnd && 'do not drive', r.park && 'park outside'].filter(Boolean).join(', ')}`)} /> Recall {r.id} on some of these cars carries this warning. <a href="https://www.nhtsa.gov/recalls">Check your VIN now</a>.</p>)}
+  </aside>}
+  <form class="ask" id="ask" data-slug={slug}>
+    <label class="q" for="q">What is it doing?</label>
+    <textarea id="q" name="q" maxlength="600" required placeholder="Losing coolant, no leak on the ground, white smoke when it starts"></textarea>
+    <div class="row">
+      <label class="miles">Mileage, if you like<input id="miles" inputmode="numeric" pattern="[0-9, ]*" maxlength="9" autocomplete="off" placeholder="82,000" /></label>
+      <button class="go" type="submit">Find the fault</button>
+    </div>
+    <p class="status" role="status" id="status"></p>
+    <div class="gauge" id="gauge" hidden><i></i></div>
+    <small>The search runs on your device. What you type is not sent anywhere. The first search downloads a 22 MB model, then keeps it.</small>
+  </form>
+  <div id="answer" aria-live="polite"></div>
+  <section class="faults" aria-labelledby="faults">
+    <h2 id="faults">{car.cases.length ? 'What owners report most' : 'Few reports so far'}</h2>
+    <ol>{car.cases.map((c, i) => <li><a href={`#case=${c.id}`} data-case={i}>
+      <Fragment set:html={partIcon(c.groups[0]!)} /><span class="name">{c.name}</span>
+      <Fragment set:html={spark(c, car.as_of)} /><span class="n">{owners(c.n)}</span>
+      <span class="chips"><Fragment set:html={c.r.length ? state('free', 'Recall') : c.b.some((b) => car.bulletins[b]!.free) ? state('free', 'Repair program') : c.rising ? state('rising', 'Rising') : ''} /></span>
+    </a></li>)}</ol>
+  </section>
+  <section class="recalls" aria-labelledby="recalls">
+    <h2 id="recalls">{car.recalls.length ? 'Every recall on this model' : 'No recalls on file'}</h2>
+    {car.recalls.length ? <ul class="docs">{[...car.recalls].reverse().map((r) => <li><p class="id"><a href={`https://www.nhtsa.gov/recalls?nhtsaId=${r.id}`}>{r.id}</a><span>{month(r.d)}</span></p><p class="said">{calm(r.t)}</p></li>)}</ul>
+      : <p class="none">That can change, and it does not mean the car is free of faults. <a href="https://www.nhtsa.gov/recalls">Check your VIN with NHTSA</a>.</p>}
+  </section>
+</Page>
+<script>import '../../engine/carpage.ts';</script>

@@ -41,15 +41,19 @@ def main():
     tables = (DATA / "tables").as_posix()
     with duckdb.connect() as db:
         db.execute("set memory_limit='3GB'")
+        db.execute("set preserve_insertion_order=false")
         db.register("picked", picked)
+        # Choose ids first and fetch their text afterwards: sorting the text itself runs out of memory.
         c = pl.from_arrow(db.execute(f"""
-          select g, text from (select g, text, row_number() over (partition by g order by hash(odi || g)) as k
-            from picked join '{tables}/complaint_vehicles.parquet' using (vehicle_id) join '{tables}/complaints.parquet' using (odi)
-            where {before} and length(text) > 40) where k <= {DOCS + QUESTIONS}""").to_arrow_table())
+          with k as (select g, odi from (select g, odi, row_number() over (partition by g order by hash(odi || g)) as k
+            from picked join '{tables}/complaint_vehicles.parquet' using (vehicle_id)
+            join (select odi from '{tables}/complaints.parquet' where {before} and length(text) > 40) using (odi)) where k <= {DOCS + QUESTIONS})
+          select g, text from k join '{tables}/complaints.parquet' using (odi)""").to_arrow_table())
         b = pl.from_arrow(db.execute(f"""
-          select g, summary from (select g, summary, row_number() over (partition by g order by hash(bulletin || g)) as k
-            from picked join '{tables}/bulletin_vehicles.parquet' using (vehicle_id) join '{tables}/bulletins.parquet' using (bulletin)
-            where added < '{args.before}' and length(summary) > 40) where k <= 6""").to_arrow_table())
+          with k as (select g, bulletin from (select g, bulletin, row_number() over (partition by g order by hash(bulletin || g)) as k
+            from picked join '{tables}/bulletin_vehicles.parquet' using (vehicle_id)
+            join (select bulletin from '{tables}/bulletins.parquet' where added < '{args.before}' and length(summary) > 40) using (bulletin)) where k <= 6)
+          select g, summary from k join '{tables}/bulletins.parquet' using (bulletin)""").to_arrow_table())
     c, b = c.with_columns(text.fault("text")), b.with_columns(text.bulletin("summary"))
     complaints = {k[0]: v["fault"].to_list() for k, v in c.group_by("g")}
     bulletins = {k[0]: v["fault"].to_list() for k, v in b.group_by("g")}

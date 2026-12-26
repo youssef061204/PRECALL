@@ -1,0 +1,62 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/b612/latin-400.css';
+@import '@fontsource/b612/latin-700.css';
+@import '@fontsource/b612-mono/latin-400.css';
+@import '@fontsource-variable/source-serif-4/wght.css';
+
+/* Two materials. Night: the instrument panel, for exploring. Paper: the docket, for evidence.
+   Colour only ever means state: amber rising, green free repair, red NHTSA's own do-not-drive warnings. */
+:root {
+  --night: #0c0e0e; --panel: #131616; --seam: #2b302f; --mark: #ece8dd; --dim: #979c95;
+  --amber: #ffb224; --green: #5fcf8e; --red: #ff4a3d;
+  --paper: #ffffff; --ink: #101211; --soft: #545a57; --rule: #101211; --hair: #cfd3d0; --wash: #f1f3f1;
+  --amber-ink: #8a5300; --green-ink: #0b6b3a; --red-ink: #c1170b;
+  --head: 'Archivo Variable', 'Arial Narrow', Arial, sans-serif;
+  --read: 'B612', Verdana, sans-serif;
+  --mono: 'B612 Mono', Consolas, monospace;
+  --text: 'Source Serif 4 Variable', Georgia, serif;
+  --edge: clamp(1rem, 4vw, 4.5rem);
+}
+@view-transition { navigation: auto; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: 400 1rem/1.55 var(--read); text-rendering: optimizeLegibility; }
+body.night { background: var(--night); color: var(--mark); color-scheme: dark; }
+body.paper { background: var(--paper); color: var(--ink); color-scheme: light; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--mark); color: var(--night); padding: .6rem 1rem; z-index: 10; }
+.skip:focus { top: 1rem; }
+h1, h2, h3 { font-family: var(--head); font-weight: 700; font-stretch: 112%; line-height: 1.02; letter-spacing: -.018em; text-wrap: balance; }
+
+/* Top bar */
+.bar { display: flex; align-items: center; gap: 1rem 2rem; flex-wrap: wrap; padding: 1rem var(--edge); font-size: .875rem; }
+.bar .word { font: 800 1.125rem/1 var(--head); font-stretch: 125%; letter-spacing: .02em; text-decoration: none; margin-right: auto; }
+.bar nav { display: flex; gap: clamp(.9rem, 2.4vw, 1.8rem); flex-wrap: wrap; }
+.bar nav a { text-decoration: none; padding: .35rem 0; border-bottom: 2px solid transparent; }
+.bar nav a:hover, .bar nav a[aria-current] { border-color: currentColor; }
+.paper .bar { border-bottom: 3px solid var(--rule); }
+.night .bar { border-bottom: 1px solid var(--seam); }
+.foot { padding: 2.5rem var(--edge) 3rem; font-size: .8125rem; line-height: 1.6; color: var(--soft); border-top: 1px solid var(--hair); display: grid; gap: .5rem; }
+.night .foot { color: var(--dim); border-color: var(--seam); }
+.foot p { max-width: 78ch; }
+
+/* State lamps: always a shape and a word, never colour alone */
+.state { display: inline-flex; align-items: center; gap: .45em; font: 700 .8125rem/1.2 var(--read); }
+.state svg { width: 1.15em; height: 1.15em; flex: none; }
+.state.rising { color: var(--amber-ink); } .night .state.rising { color: var(--amber); }
+.state.free { color: var(--green-ink); } .night .state.free { color: var(--green); }
+.state.stop { color: var(--red-ink); } .night .state.stop { color: var(--red); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  @view-transition { navigation: none; }
+}
