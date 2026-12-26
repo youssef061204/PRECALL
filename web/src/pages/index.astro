@@ -1,0 +1,71 @@
+---
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Page from '../layouts/Page.astro';
+import Panel from '../components/Panel.astro';
+import { day, num } from '../engine/format';
+import facts from '../../../evidence/data.json';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const file = join(process.cwd(), 'public/data/watchlist.json');
+const watch = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+const years = Array.from({ length: 33 }, (_, i) => 2027 - i);
+---
+<Page title="PRECALL: is it just me, or is my car defective?" description="Describe what your car is doing. See how many owners report the same fault, what the carmaker told dealers, and whether a free repair exists." material="night" path="">
+  <div class="cockpit">
+    <form id="start" class="question">
+      <h1><label for="q">What is your car doing?</label></h1>
+      <textarea id="q" maxlength="600" required placeholder="Losing coolant, no leak on the ground, white smoke"></textarea>
+      <fieldset>
+        <legend>Which car?</legend>
+        <label>Year<select id="year" required><option value="">Year</option>{years.map((y) => <option>{y}</option>)}</select></label>
+        <label>Make<select id="make" required disabled><option value="">Make</option></select></label>
+        <label>Model<select id="model" required disabled><option value="">Model</option></select></label>
+      </fieldset>
+      <details><summary>Use a VIN instead</summary>
+        <label for="vin">17 characters, from the dashboard or door frame</label>
+        <span class="vin"><input id="vin" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" /><button type="button" id="decode">Look it up</button></span>
+        <small>Your VIN goes only to NHTSA's decoder, to find the model.</small>
+      </details>
+      <div class="send"><button type="submit" class="go">Find the fault</button><p role="status" id="said"></p></div>
+    </form>
+    <Panel label={`${num(facts.complaints_since_2000)} owners' reports since 2000, one point of light each, grouped by part of the car. Amber groups are rising.`} />
+    <p class="key"><span><i></i>One point is one owner's report</span><span><i class="bright"></i>Brighter is more recent</span><span><i class="amber"></i>Amber: reports are rising</span></p>
+  </div>
+  <section class="below">
+    <div class="facts">
+      <p><b>{num(facts.complaints)}</b> reports by owners</p><p><b>{num(facts.bulletins)}</b> bulletins sent to dealers</p><p><b>{num(facts.recalls)}</b> recalls</p>
+      <p class="when">Newest report {day(facts.newest_complaint)}</p>
+    </div>
+    <div class="why">
+      <h2>All of it is public. Almost none of it is findable.</h2>
+      <p>When a fault is common, owners report it to the government and the carmaker often writes to its dealers about it, sometimes with a free repair. Then the dealer tells you they have never seen it. PRECALL puts those records side by side and hands you the page to print.</p>
+    </div>
+    {watch && <div class="rising"><h2>Most likely to see government action next</h2>
+      <ol>{watch.items.slice(0, 5).map((w: any) => <li><a href={`${base}/car/${w.slug}#case=${w.case}`}><b>{w.name}</b><span>{w.car}</span><span>{num(w.recent)} reports in the past year</span></a></li>)}</ol>
+      <p><a href={`${base}/watchlist`}>See the full Watchlist</a></p></div>}
+  </section>
+</Page>
+<style>
+  .cockpit { display: grid; grid-template-columns: minmax(24rem, 33rem) minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: calc(100svh - 4.1rem); }
+  .question { padding: clamp(1.4rem, 4vh, 3.4rem) clamp(1.2rem, 2.4vw, 2.6rem) 1.6rem var(--edge); display: flex; flex-direction: column; gap: 1.15rem; justify-content: center; grid-row: 1 / span 2; border-right: 1px solid var(--seam); }
+  h1 { font-size: clamp(2.7rem, 4.7vw, 4.9rem); font-stretch: 118%; font-weight: 750; line-height: .93; letter-spacing: -.035em; }
+  textarea { background: none; border: 0; border-bottom: 2px solid var(--mark); min-height: 5.6rem; resize: vertical; padding: .5rem 0; font-size: 1.25rem; line-height: 1.4; border-radius: 0; }
+  textarea::placeholder { color: var(--dim); opacity: 1; }
+  fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 5.6rem 1fr 1fr; gap: .8rem; min-width: 0; } legend { padding: 0; margin-bottom: .6rem; font: 650 1.1875rem/1.1 var(--head); }
+  fieldset label { display: grid; gap: .3rem; font-size: .8125rem; color: var(--dim); min-width: 0; }
+  select, .vin input { background: var(--panel); border: 1px solid var(--dim); border-radius: 0; padding: .75rem .6rem; min-height: 3rem; width: 100%; color: var(--mark); font-size: 1rem; } select:disabled { opacity: .5; }
+  details { font-size: .9375rem; } summary { cursor: pointer; padding: .3rem 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; width: fit-content; } details label { display: block; padding: .5rem 0 .3rem; font-size: .8125rem; color: var(--dim); }
+  .vin { display: flex; } .vin input { font-family: var(--mono); text-transform: uppercase; } .vin button { background: none; border: 1px solid var(--dim); border-left: 0; padding: 0 1rem; white-space: nowrap; } .vin button:hover { background: var(--panel); }
+  small { display: block; padding-top: .4rem; font-size: .8125rem; color: var(--dim); }
+  .send { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; } .go { background: var(--mark); color: var(--night); border: 0; font-weight: 700; padding: 1rem 1.9rem; font-size: 1.0625rem; } .go:hover { background: #fff; } #said { font-size: .9375rem; flex: 1 1 14rem; }
+  .key { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; padding: .7rem 1rem; font-size: .8125rem; color: var(--dim); border-top: 1px solid var(--seam); } .key span { display: inline-flex; gap: .5rem; align-items: center; } .key i { width: .5rem; height: .5rem; border-radius: 50%; background: #565a56; } .key .bright { background: var(--mark); } .key .amber { background: var(--amber); }
+  .below { border-top: 1px solid var(--seam); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); padding: 0 var(--edge); border-bottom: 1px solid var(--seam); } .facts p { padding: 1.5rem 1rem 1.5rem 0; color: var(--dim); font-size: .9375rem; } .facts b { display: block; color: var(--mark); font: 700 clamp(1.7rem, 2.8vw, 2.6rem)/1.1 var(--head); font-stretch: 112%; font-variant-numeric: tabular-nums; } .facts .when { align-self: end; }
+  .why { padding: clamp(2.6rem, 7vw, 6rem) var(--edge); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.4rem clamp(2rem, 6vw, 6rem); align-items: end; } .why h2 { font-size: clamp(2rem, 4.6vw, 4.2rem); } .why p { font: 400 1.25rem/1.5 var(--text); max-width: 46ch; }
+  .rising { padding: 0 var(--edge) 4rem; } .rising h2 { font-size: clamp(1.5rem, 3vw, 2.3rem); margin-bottom: 1.2rem; } .rising ol { border-top: 1px solid var(--dim); margin-bottom: 1.2rem; }
+  .rising li a { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: .2rem 1.5rem; padding: .85rem 0; border-bottom: 1px solid var(--seam); text-decoration: none; align-items: baseline; } .rising li a:hover { background: var(--panel); } .rising li b { font: 650 1.25rem/1.2 var(--head); } .rising li span { color: var(--dim); font-size: .9375rem; }
+  @media (max-width: 900px) {
+    .cockpit { display: flex; flex-direction: column; min-height: 0; } .question { border: 0; padding: 1.4rem var(--edge) 1.8rem; } .cockpit :global(.panel) { height: 96vw; max-height: 80svh; border-top: 1px solid var(--seam); } .why { grid-template-columns: 1fr; } .rising li a { grid-template-columns: 1fr; } h1 { font-size: clamp(2.6rem, 12.5vw, 5rem); }
+  }
+</style>
+<script>import '../engine/home.ts';</script>
