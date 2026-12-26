@@ -1,0 +1,34 @@
+import argparse
+import sys
+
+
+def main():
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(prog="precall")
+    sub = parser.add_subparsers(dest="command", required=True)
+    step = sub.add_parser("ingest", help="download and check NHTSA's files")
+    step.add_argument("--only", nargs="*", choices=["complaints", "recalls", "investigations", "bulletins"])
+    sub.add_parser("build", help="build and test the tables with dbt")
+    sub.add_parser("facts", help="write the counts the site may quote to evidence/")
+    sub.add_parser("check", help="run every test group at once")
+    args = parser.parse_args()
+    if args.command == "ingest":
+        from . import ingest
+        ingest.run(only=args.only)
+        if not args.only or "complaints" in args.only:
+            from . import snapshot
+            print(snapshot.update())
+    if args.command == "build":
+        from . import warehouse
+        warehouse.build()
+    if args.command == "facts":
+        from . import facts
+        facts.write()
+    if args.command == "check":
+        from . import check
+        sys.exit(check.run())
+
+
+if __name__ == "__main__":
+    main()

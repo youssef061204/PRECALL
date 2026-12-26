@@ -1,0 +1,17 @@
+{
+ "command": "uv run precall facts",
+ "newest_complaint": "2026-12-23",
+ "complaints": 1610714,
+ "complaints_since_2000": 1472830,
+ "distinct_complaint_texts": 1578766,
+ "vehicles": 32094,
+ "recalls": 26585,
+ "investigations": 5365,
+ "bulletins": 262682,
+ "rows_set_aside": 5,
+ "escape_2017": {
+  "complaints": 2739,
+  "mention_coolant": 1545,
+  "recalls": 4
+ }
+}

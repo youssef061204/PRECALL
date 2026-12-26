@@ -1,0 +1,16 @@
+.venv/
+data/
+node_modules/
+dist/
+.astro/
+__pycache__/
+.pytest_cache/
+.hypothesis/
+warehouse/target/
+warehouse/logs/
+warehouse/.user.yml
+.env
+*.duckdb
+*.duckdb.wal
+test-results/
+.wrangler/

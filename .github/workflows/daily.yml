@@ -1,0 +1,34 @@
+name: Daily data
+on:
+  schedule:
+    # GitHub can delay or drop a scheduled run, so try three times a day. Unchanged files are skipped.
+    - cron: '23 8,13,19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: precall-data
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: Restore what earlier runs learned
+        run: |
+          mkdir -p data/state
+          if gh release view state >/dev/null 2>&1; then
+            gh release download state --dir data/state --clobber
+          fi
+      - run: uv run precall ingest
+      - run: uv run precall build
+      - run: uv run precall facts
+      - name: Keep the state for the next run
+        run: |
+          gh release view state >/dev/null 2>&1 || gh release create state --title "Pipeline state" --notes "First-seen dates and file hashes. Written by the daily job."
+          gh release upload state data/state/first_seen.parquet data/state/manifest.json --clobber

@@ -1,0 +1,11 @@
+name: precall
+version: "1.0"
+profile: precall
+model-paths: [models]
+test-paths: [tests]
+target-path: target
+models:
+  precall:
+    +materialized: external
+    +format: parquet
+    +options: {compression: zstd}

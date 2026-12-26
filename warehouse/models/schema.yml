@@ -1,0 +1,23 @@
+version: 2
+models:
+  - name: complaints
+    columns:
+      - {name: odi, tests: [unique, not_null]}
+      - {name: received, tests: [not_null]}
+      - {name: groups, tests: [not_null]}
+  - name: complaint_vehicles
+    columns:
+      - name: odi
+        tests: [{relationships: {to: ref('complaints'), field: odi}}]
+  - name: vehicles
+    columns: [{name: vehicle_id, tests: [unique, not_null]}]
+  - name: recalls
+    columns: [{name: campaign, tests: [unique, not_null]}, {name: received, tests: [not_null]}]
+  - name: investigations
+    columns: [{name: action, tests: [unique, not_null]}]
+  - name: bulletins
+    columns: [{name: bulletin, tests: [unique, not_null]}]
+  - name: actions
+    columns:
+      - {name: date, tests: [not_null]}
+      - {name: government, tests: [not_null]}
