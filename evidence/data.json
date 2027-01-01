@@ -1,9 +1,9 @@
 {
  "command": "uv run precall facts",
- "newest_complaint": "2026-12-29",
- "complaints": 1612134,
- "complaints_since_2000": 1474250,
- "distinct_complaint_texts": 1580170,
+ "newest_complaint": "2026-12-30",
+ "complaints": 1612136,
+ "complaints_since_2000": 1474252,
+ "distinct_complaint_texts": 1580172,
  "vehicles": 32108,
  "recalls": 26592,
  "investigations": 5366,
