@@ -10,7 +10,6 @@ field.bin, little-endian:
   per case   f32 x, y (wide), f32 x, y (tall), u32 start, u32 count, u8 group, u8 flags, u16 zero
   per point  u16 days since the first day, sorted within each case
 """
-import concurrent.futures as cf
 import struct
 
 import numpy as np
@@ -45,19 +44,30 @@ def treemap(sizes, x, y, w, h):
 
 def pack(radii, w, h, step):
     """Greedy: largest first, each at the free spot nearest the middle. Returns None if they do not fit."""
-    gx, gy = np.meshgrid(np.arange(step / 2, w, step), np.arange(step / 2, h, step))
+    xs, ys = np.arange(step / 2, w, step), np.arange(step / 2, h, step)
+    gx, gy = np.meshgrid(xs, ys)
     free = np.minimum(np.minimum(gx, w - gx), np.minimum(gy, h - gy))      # distance to the nearest obstacle
-    pull = np.hypot((gx - w / 2) / max(w, 1), (gy - h / 2) / max(h, 1))
-    out = np.empty((len(radii), 2))
+    nearest = np.hypot((gx - w / 2) / max(w, 1), (gy - h / 2) / max(h, 1)).argsort(axis=None, kind="stable")
+    room, out, last = free.ravel(), np.empty((len(radii), 2)), None
     for i in np.argsort(-radii, kind="stable"):
         r = radii[i]
-        cost = np.where(free >= r, pull, np.inf)
-        k = int(cost.argmin())
-        if not np.isfinite(cost.flat[k]):
+        if r != last:                                   # a smaller lamp may fit where the larger ones did not
+            spots, at, last = nearest[room[nearest] >= r], 0, r
+        while at < len(spots):                          # spots only fill up, so the search never goes back
+            fits = room[spots[at:at + 256]] >= r
+            if fits.any():
+                at += int(fits.argmax())
+                break
+            at += 256
+        else:
             return None
-        cx, cy = gx.flat[k], gy.flat[k]
+        row, column = divmod(int(spots[at]), len(xs))
+        cx, cy = xs[column], ys[row]
         out[i] = cx, cy
-        free = np.minimum(free, np.hypot(gx - cx, gy - cy) - r)
+        # Later lamps are no larger, so only spots closer than two radii can become too tight.
+        reach = int(2 * r / step) + 2
+        near = np.s_[max(row - reach, 0):row + reach + 1, max(column - reach, 0):column + reach + 1]
+        free[near] = np.minimum(free[near], np.hypot(gx[near] - cx, gy[near] - cy) - r)
     return out
 
 
@@ -72,18 +82,17 @@ def layout(counts, groups, aspect):
         area = need.sum() * slack
         height = (area / aspect) ** .5
         width = height * aspect
-        place, boxes, good = np.empty((len(counts), 2)), {}, True
+        place = np.empty((len(counts), 2))
         # Small districts pack less tightly, so give them a little more.
-        for g, (x, y, w, h) in zip(order, treemap(need[order] ** .97, 0, 0, width, height)):
+        districts = list(zip(order, treemap(need[order] ** .97, 0, 0, width, height)))
+        for g, (x, y, w, h) in reversed(districts):     # the smallest is the first to run out of room, and the quickest to try
             at = np.where(inverse == g)[0]
             inside = pack(radii[at], w - 4, h - 4, max(.6, (w * h / 90000) ** .5))
             if inside is None:
-                good = False
                 break
             place[at] = inside + (x + 2, y + 2)
-            boxes[str(names[g])] = [round(v, 1) for v in (x, y, w, h)]
-        if good:
-            return place, boxes, (width, height)
+        else:
+            return place, {str(names[g]): [round(v, 1) for v in box] for g, box in districts}, (width, height)
         slack *= 1.06
     raise RuntimeError("the lamps do not fit")
 
@@ -93,8 +102,7 @@ def write(path, cases):
     counts = np.array([len(c["days"]) for c in cases])
     groups = np.array([c["group"] for c in cases])
     names = sorted(set(groups))
-    with cf.ProcessPoolExecutor(2) as pool:
-        (wide, wide_boxes, wide_size), (tall, tall_boxes, tall_size) = pool.map(layout, [counts] * 2, [groups] * 2, [1.25, 0.95])
+    (wide, wide_boxes, wide_size), (tall, tall_boxes, tall_size) = (layout(counts, groups, aspect) for aspect in (1.25, 0.95))
     first = min(int(c["days"][0]) for c in cases)
     starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
     head = np.zeros(len(cases), np.dtype([("p", "<f4", 4), ("start", "<u4"), ("count", "<u4"), ("group", "u1"), ("flags", "u1"), ("zero", "<u2")]))

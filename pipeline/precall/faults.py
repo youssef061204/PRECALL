@@ -232,18 +232,19 @@ def write_field(today=None, least=12):
     rows = complaints().join(pl.read_parquet(CASES / "label.parquet"), on=["line", "row"]).join(big, on=["line", "case"])
     rows = rows.join(sql("select odi, received, groups from complaints where received >= '2000-01-01'"), on="odi").sort("k", "received", "odi")
     shown = {p.stem for p in (SITE / "car").glob("*.gz")}
-    lamps, side, epoch = [], [], dt.date(1970, 1, 1)
-    for _, g in rows.group_by("k", maintain_order=True):
-        once = g.unique("odi", keep="first", maintain_order=True)
-        if once.height < least:
-            continue
-        parts = once["groups"].explode().value_counts().sort(["count", "groups"], descending=[True, False])
-        main = next((p for p, _ in parts.iter_rows() if p != "other"), "other") if parts["count"][0] else "other"
-        dates = once["received"].to_list()
-        car = g["vehicle_id"].value_counts(sort=True).sort(["count", "vehicle_id"], descending=[True, False])["vehicle_id"][0]
-        name = publish.slug(car)
-        lamps.append(dict(days=np.array([(d - epoch).days for d in dates]), group=main, flags=int(publish.rising(dates, today))))
-        side.append([publish.title_case(g["line"][0].replace("|", " ")), g["name"][0], *([name, g["case"][0]] if name in shown else [])])
+    # Several cars can be named in one report: each report is one point, each car named is one vote for the link.
+    once = rows.unique(["k", "odi"], keep="first", maintain_order=True).filter(pl.len().over("k") >= least)
+
+    def commonest(frame, column):
+        return frame.group_by("k", column).len().sort(["k", "len", column], descending=[False, True, False]).unique("k", keep="first", maintain_order=True).drop("len")
+    cases_ = (once.group_by("k", maintain_order=True).agg("received", pl.col("line", "name", "case").first())
+              .join(commonest(once.select("k", "groups").explode("groups").filter(pl.col("groups") != "other"), "groups"), on="k", how="left", maintain_order="left")
+              .join(commonest(rows, "vehicle_id"), on="k", how="left", maintain_order="left"))
+    lamps, side = [], []
+    for c in cases_.with_columns(days=pl.col("received").list.eval(pl.element().to_physical())).iter_rows(named=True):
+        lamps.append(dict(days=np.array(c["days"]), group=c["groups"] or "other", flags=int(publish.rising(c["received"], today))))
+        name = publish.slug(c["vehicle_id"])
+        side.append([publish.title_case(c["line"].replace("|", " ")), c["name"], *([name, c["case"]] if name in shown else [])])
     extra = field.write(SITE / "field.bin", lamps)
     (SITE / "field.json").write_bytes(json.dumps(extra | dict(cases=side), separators=(",", ":"), default=float).encode())
     print(f"{len(lamps):,} lamps, {sum(len(x['days']) for x in lamps):,} points")
